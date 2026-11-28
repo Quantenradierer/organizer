@@ -1,0 +1,63 @@
+# Organizer — Context
+
+A local-first, installable web app (PWA) for small groups. Shopping list first, more modules later. UI in German (default) and English.
+
+## Glossary
+
+- **Device** — the only identity. Created on first launch, holds a secret token. One device = one "user". There is no login, no account, no transfer of a device identity.
+- **Display name** — auto-generated friendly name of a device (e.g. "Blauer Fuchs"). Only the device itself can change it.
+- **Group** — the unit of sharing. All data of every module belongs to exactly one group. Has a name that any member can change. Groups are never deleted, even when empty.
+- **Personal group** — the group each device creates for itself on first launch. Not special afterwards.
+- **Member** — a device in a group. All members are equal; any member can remove any other member (housekeeping, not security — the removed device can rejoin with the code).
+- **Join code** — permanent, 10 chars Crockford Base32 (`K7M2-9XQP-4R`), matched case- and dash-insensitively. Also available as link and QR. Not rotatable. Anyone holding it can join.
+- **Recovery** — a lost device is recovered by joining the group again with its join code from a new device.
+- **Module** — a feature area inside a group (Shopping, Receipts, …). Modules share the sync layer and are otherwise independent.
+- **Operation (op)** — a client-generated, idempotent change (`shopping.item.add`, …). See [ADR 0001](docs/adr/0001-sync.md).
+- **Change feed** — per-group, server-ordered sequence of accepted changes that clients pull from.
+
+### Shopping
+
+- **List** — exactly one per group.
+- **Item** — name + optional free-text quantity. Stores the creating device's id (never shown).
+- **Open / checked** — checking means "bought". Checked items are shown crossed-out at the bottom, only those checked during the viewing device's local *today*. Unchecking is possible.
+- **Delete** — "not needed after all". Not a purchase.
+- **Purchase event** — a check of an item, keyed by **normalized name** (lowercase, trimmed, collapsed whitespace). Multiple checks of the same name on one day count once. Kept forever.
+- **Suggestion** — an item not on the list whose purchase is due:
+  - needs ≥ 3 purchase days; interval = median of the last 5 gaps (days)
+  - due score = days since last purchase ÷ interval; suggested when ≥ 0.8
+  - max 8, highest score first, shown as chips above the list; tap adds it with the last used quantity
+  - ✕ dismisses it permanently for the whole group (still in autocomplete; restorable in settings)
+  - computed on the client from synced history
+- **Autocomplete** — prefix/substring match over every name the group ever bought, ranked by due score then purchase count.
+- Adding a name that is already **open** highlights the existing item instead of duplicating. If it was checked today, a new item is created.
+- Open items sorted newest first.
+
+### Receipts (v1)
+
+- **Receipt** — one or more pages (images or PDFs), no metadata beyond upload time. Images downscaled on the client (~2000 px long edge); 10 MB limit per file.
+- Uploads queue offline. Thumbnails cached offline; full files loaded on demand and cached after viewing.
+- Any member can delete a receipt, finally. No duplicate detection.
+
+## Cross-cutting decisions
+
+- Offline-first: the app reads/writes a local IndexedDB (Dexie) and syncs in the background. Only joining a group requires connectivity. All ids are client-generated UUIDv7.
+- Live updates via SSE, no refresh needed.
+- Global sync indicator: `synced` / `syncing` / `offline (N pending)` / `error`; tap for details + retry. Unsynced items show a faint marker.
+- Hardened as if public (hashed device tokens, rate-limited joins, quotas), but no GDPR work.
+- Language: browser detection, fallback German, manual per-device switch. User content is never translated.
+- Navigation: group switcher at the top, module tabs at the bottom, last used group opens on launch. Mobile-first, dark mode follows the system.
+
+## Tech
+
+- `backend/`: Python 3.13, Django + Django Ninja, single Uvicorn (ASGI) process, SQLite. uv, ruff.
+- `frontend/`: React, TypeScript strict, Vite, vite-plugin-pwa, Tailwind + shadcn/ui, Dexie, react-i18next. pnpm, Biome. API types generated from Ninja's OpenAPI schema.
+- Deployment: single multi-stage Docker image, published to GHCR by GitHub Actions. No CI tests.
+
+## Deferred
+
+- OCR engine (Tesseract vs. vision LLM vs. local model)
+- Spending statistics / charts
+- Linking receipt lines to shopping items
+- Deployment details, backups, domain
+
+Out of scope: push notifications.

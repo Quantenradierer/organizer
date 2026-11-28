@@ -1,0 +1,91 @@
+from uuid import UUID
+
+from django.conf import settings
+from django.core.files.base import ContentFile
+from django.db import transaction
+from django.http import FileResponse, HttpRequest
+from ninja import Router, Status
+from ninja.errors import HttpError
+
+from core.sync import emit_change
+from receipts.models import ReceiptFile
+from receipts.ops import receipt_state
+
+router = Router(tags=["receipts"])
+
+# Magic bytes per declared content type; uploads must match.
+_SIGNATURES = {
+    "image/jpeg": [b"\xff\xd8\xff"],
+    "image/png": [b"\x89PNG\r\n\x1a\n"],
+    "image/webp": [b"RIFF"],
+    "application/pdf": [b"%PDF-"],
+}
+
+
+def _get_file(request: HttpRequest, file_id: UUID) -> ReceiptFile:
+    f = (
+        ReceiptFile.objects.select_related("receipt__group")
+        .filter(id=file_id, receipt__group__memberships__device=request.auth)
+        .first()
+    )
+    if f is None:
+        raise HttpError(404, "not_found")
+    return f
+
+
+@router.put("/files/{file_id}/content", response={204: None})
+def upload_content(request: HttpRequest, file_id: UUID):
+    f = _get_file(request, file_id)
+    body = request.body
+    if len(body) != f.size:
+        raise HttpError(400, "size_mismatch")
+    if not any(body.startswith(sig) for sig in _SIGNATURES[f.content_type]):
+        raise HttpError(400, "content_type_mismatch")
+    _store(f, "file", body)
+    return Status(204, None)
+
+
+@router.put("/files/{file_id}/thumb", response={204: None})
+def upload_thumb(request: HttpRequest, file_id: UUID):
+    f = _get_file(request, file_id)
+    body = request.body
+    if not body or len(body) > settings.ORGANIZER["MAX_THUMB_SIZE"]:
+        raise HttpError(400, "thumb_too_large")
+    if not body.startswith((b"\xff\xd8\xff", b"RIFF")):
+        raise HttpError(400, "content_type_mismatch")
+    _store(f, "thumb", body)
+    return Status(204, None)
+
+
+def _store(f: ReceiptFile, field: str, body: bytes) -> None:
+    field_file = getattr(f, field)
+    if field_file:
+        return  # Idempotent: already uploaded.
+    with transaction.atomic():
+        field_file.save(str(f.id), ContentFile(body), save=True)
+        emit_change(f.receipt.group, "receipts.receipt", f.receipt.id, receipt_state(f.receipt))
+
+
+@router.get("/files/{file_id}/content")
+def download_content(request: HttpRequest, file_id: UUID):
+    return _download(_get_file(request, file_id), "file")
+
+
+@router.get("/files/{file_id}/thumb")
+def download_thumb(request: HttpRequest, file_id: UUID):
+    return _download(_get_file(request, file_id), "thumb")
+
+
+def _download(f: ReceiptFile, field: str) -> FileResponse:
+    field_file = getattr(f, field)
+    if not field_file:
+        raise HttpError(404, "not_uploaded")
+    handle = field_file.open("rb")
+    if field == "file":
+        content_type = f.content_type
+    else:
+        content_type = "image/webp" if handle.read(4) == b"RIFF" else "image/jpeg"
+        handle.seek(0)
+    response = FileResponse(handle, content_type=content_type)
+    response["Cache-Control"] = "private, max-age=31536000, immutable"
+    return response

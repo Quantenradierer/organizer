@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+backend/data/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+
+# IDE
+.idea/
+.vscode/
+*.local
+.env

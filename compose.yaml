@@ -1,0 +1,17 @@
+# Example deployment. Put a TLS-terminating reverse proxy (e.g. Caddy) in front:
+# installing the app as a PWA requires HTTPS.
+services:
+  organizer:
+    image: ghcr.io/OWNER/organizer:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ORGANIZER_SECRET_KEY: change-me
+      ORGANIZER_ALLOWED_HOSTS: organizer.example.com
+      ORGANIZER_NUM_PROXIES: "1"
+    volumes:
+      - organizer-data:/data
+
+volumes:
+  organizer-data:

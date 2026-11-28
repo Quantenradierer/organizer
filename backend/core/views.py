@@ -4,7 +4,7 @@ import mimetypes
 
 from asgiref.sync import sync_to_async
 from django.conf import settings
-from django.http import FileResponse, Http404, HttpRequest, HttpResponse, StreamingHttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, StreamingHttpResponse
 
 from core.auth import authenticate_token
 from core.broker import broker
@@ -51,7 +51,8 @@ def frontend(request: HttpRequest, path: str = "") -> HttpResponse:
         if not target.is_file():
             raise Http404("frontend not built")
     content_type, _ = mimetypes.guess_type(target.name)
-    response = FileResponse(target.open("rb"), content_type=content_type or "application/octet-stream")
+    # Small static files: a plain response avoids sync-iterator streaming under ASGI.
+    response = HttpResponse(target.read_bytes(), content_type=content_type or "application/octet-stream")
     if target.parent.name == "assets":
         response["Cache-Control"] = "public, max-age=31536000, immutable"
     else:

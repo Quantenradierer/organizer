@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Organizer</title>
+  <rect width="512" height="512" rx="112" fill="#0f766e"/>
+  <g fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 190h212l-22 150H172z"/>
+    <path d="M200 190c0-40 25-66 56-66s56 26 56 66"/>
+    <path d="M210 268l32 32 62-62"/>
+  </g>
+</svg>

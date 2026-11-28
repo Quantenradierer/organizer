@@ -1,0 +1,1774 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Organizer API",
+    "version": "1",
+    "description": ""
+  },
+  "paths": {
+    "/api/devices": {
+      "post": {
+        "operationId": "core_api_register_device",
+        "summary": "Register Device",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Idempotent: re-registering with the same secret succeeds.",
+        "tags": [
+          "devices"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/groups/join": {
+      "post": {
+        "operationId": "core_api_join_group",
+        "summary": "Join Group",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "groups"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      }
+    },
+    "/api/sync/push": {
+      "post": {
+        "operationId": "core_api_push",
+        "summary": "Push",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sync"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      }
+    },
+    "/api/sync/pull": {
+      "post": {
+        "operationId": "core_api_pull",
+        "summary": "Pull",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sync"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      }
+    },
+    "/api/receipts/files/{file_id}/content": {
+      "put": {
+        "operationId": "receipts_api_upload_content",
+        "summary": "Upload Content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "receipts"
+        ],
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "receipts_api_download_content",
+        "summary": "Download Content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "receipts"
+        ],
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      }
+    },
+    "/api/receipts/files/{file_id}/thumb": {
+      "put": {
+        "operationId": "receipts_api_upload_thumb",
+        "summary": "Upload Thumb",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "receipts"
+        ],
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "receipts_api_download_thumb",
+        "summary": "Download Thumb",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "receipts"
+        ],
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DeviceOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "title": "DeviceOut",
+        "type": "object"
+      },
+      "RegisterIn": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "secret": {
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Secret",
+            "type": "string"
+          },
+          "display_name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "secret",
+          "display_name"
+        ],
+        "title": "RegisterIn",
+        "type": "object"
+      },
+      "JoinOut": {
+        "properties": {
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "name"
+        ],
+        "title": "JoinOut",
+        "type": "object"
+      },
+      "JoinIn": {
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "JoinIn",
+        "type": "object"
+      },
+      "OpResultOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "applied",
+              "duplicate",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "OpResultOut",
+        "type": "object"
+      },
+      "PushOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/OpResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "PushOut",
+        "type": "object"
+      },
+      "DeviceRename": {
+        "properties": {
+          "display_name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "DeviceRename",
+        "type": "object"
+      },
+      "DeviceRenameOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "device.rename",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/DeviceRename"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "DeviceRenameOp",
+        "type": "object"
+      },
+      "GroupCreate": {
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "GroupCreate",
+        "type": "object"
+      },
+      "GroupCreateOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "group.create",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/GroupCreate"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "GroupCreateOp",
+        "type": "object"
+      },
+      "GroupLeave": {
+        "properties": {},
+        "title": "GroupLeave",
+        "type": "object"
+      },
+      "GroupLeaveOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "group.leave",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/GroupLeave"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "GroupLeaveOp",
+        "type": "object"
+      },
+      "GroupRemoveMember": {
+        "properties": {
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id"
+        ],
+        "title": "GroupRemoveMember",
+        "type": "object"
+      },
+      "GroupRemoveMemberOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "group.remove_member",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/GroupRemoveMember"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "GroupRemoveMemberOp",
+        "type": "object"
+      },
+      "GroupRename": {
+        "properties": {
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "GroupRename",
+        "type": "object"
+      },
+      "GroupRenameOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "group.rename",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/GroupRename"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "GroupRenameOp",
+        "type": "object"
+      },
+      "ItemAdd": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ItemAdd",
+        "type": "object"
+      },
+      "ItemCheck": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "checked"
+        ],
+        "title": "ItemCheck",
+        "type": "object"
+      },
+      "ItemDelete": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ItemDelete",
+        "type": "object"
+      },
+      "ItemUpdate": {
+        "description": "Only fields that are present are changed (last-write-wins per field).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ItemUpdate",
+        "type": "object"
+      },
+      "PushIn": {
+        "properties": {
+          "ops": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "device.rename": "#/components/schemas/DeviceRenameOp",
+                  "group.create": "#/components/schemas/GroupCreateOp",
+                  "group.leave": "#/components/schemas/GroupLeaveOp",
+                  "group.remove_member": "#/components/schemas/GroupRemoveMemberOp",
+                  "group.rename": "#/components/schemas/GroupRenameOp",
+                  "receipts.receipt.create": "#/components/schemas/ReceiptsReceiptCreateOp",
+                  "receipts.receipt.delete": "#/components/schemas/ReceiptsReceiptDeleteOp",
+                  "shopping.item.add": "#/components/schemas/ShoppingItemAddOp",
+                  "shopping.item.check": "#/components/schemas/ShoppingItemCheckOp",
+                  "shopping.item.delete": "#/components/schemas/ShoppingItemDeleteOp",
+                  "shopping.item.update": "#/components/schemas/ShoppingItemUpdateOp",
+                  "shopping.suggestion.dismiss": "#/components/schemas/ShoppingSuggestionDismissOp",
+                  "shopping.suggestion.restore": "#/components/schemas/ShoppingSuggestionRestoreOp"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/GroupCreateOp"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupRenameOp"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupLeaveOp"
+                },
+                {
+                  "$ref": "#/components/schemas/GroupRemoveMemberOp"
+                },
+                {
+                  "$ref": "#/components/schemas/DeviceRenameOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingItemAddOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingItemUpdateOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingItemCheckOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingItemDeleteOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingSuggestionDismissOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingSuggestionRestoreOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsReceiptCreateOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsReceiptDeleteOp"
+                }
+              ]
+            },
+            "maxItems": 500,
+            "title": "Ops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ops"
+        ],
+        "title": "PushIn",
+        "type": "object"
+      },
+      "ReceiptCreate": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptFileIn"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "files"
+        ],
+        "title": "ReceiptCreate",
+        "type": "object"
+      },
+      "ReceiptDelete": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ReceiptDelete",
+        "type": "object"
+      },
+      "ReceiptFileIn": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "content_type": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp",
+              "application/pdf"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "exclusiveMinimum": 0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "content_type",
+          "size"
+        ],
+        "title": "ReceiptFileIn",
+        "type": "object"
+      },
+      "ReceiptsReceiptCreateOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.receipt.create",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ReceiptCreate"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsReceiptCreateOp",
+        "type": "object"
+      },
+      "ReceiptsReceiptDeleteOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.receipt.delete",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ReceiptDelete"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsReceiptDeleteOp",
+        "type": "object"
+      },
+      "ShoppingItemAddOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.item.add",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ItemAdd"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingItemAddOp",
+        "type": "object"
+      },
+      "ShoppingItemCheckOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.item.check",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ItemCheck"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingItemCheckOp",
+        "type": "object"
+      },
+      "ShoppingItemDeleteOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.item.delete",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ItemDelete"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingItemDeleteOp",
+        "type": "object"
+      },
+      "ShoppingItemUpdateOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.item.update",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ItemUpdate"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingItemUpdateOp",
+        "type": "object"
+      },
+      "ShoppingSuggestionDismissOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.suggestion.dismiss",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/SuggestionName"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingSuggestionDismissOp",
+        "type": "object"
+      },
+      "ShoppingSuggestionRestoreOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.suggestion.restore",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/SuggestionName"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingSuggestionRestoreOp",
+        "type": "object"
+      },
+      "SuggestionName": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SuggestionName",
+        "type": "object"
+      },
+      "DismissalState": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DismissalState",
+        "type": "object"
+      },
+      "GroupChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "group",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GroupState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "GroupChange",
+        "type": "object"
+      },
+      "GroupState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "join_code": {
+            "title": "Join Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "join_code"
+        ],
+        "title": "GroupState",
+        "type": "object"
+      },
+      "ItemState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "quantity",
+          "created_by",
+          "created_at",
+          "checked_at"
+        ],
+        "title": "ItemState",
+        "type": "object"
+      },
+      "MemberChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "member",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "MemberChange",
+        "type": "object"
+      },
+      "MemberState": {
+        "properties": {
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "device_id": {
+            "format": "uuid",
+            "title": "Device Id",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "device_id",
+          "display_name",
+          "joined_at",
+          "last_seen_at"
+        ],
+        "title": "MemberState",
+        "type": "object"
+      },
+      "PullOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "changes": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "group": "#/components/schemas/GroupChange",
+                  "member": "#/components/schemas/MemberChange",
+                  "receipts.receipt": "#/components/schemas/ReceiptsReceiptChange",
+                  "shopping.dismissal": "#/components/schemas/ShoppingDismissalChange",
+                  "shopping.item": "#/components/schemas/ShoppingItemChange"
+                },
+                "propertyName": "entity"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/GroupChange"
+                },
+                {
+                  "$ref": "#/components/schemas/MemberChange"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingItemChange"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingDismissalChange"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsReceiptChange"
+                }
+              ]
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "cursors": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Cursors",
+            "type": "object"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "groups",
+          "changes",
+          "cursors",
+          "more"
+        ],
+        "title": "PullOut",
+        "type": "object"
+      },
+      "ReceiptFileState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "uploaded": {
+            "title": "Uploaded",
+            "type": "boolean"
+          },
+          "has_thumb": {
+            "title": "Has Thumb",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "content_type",
+          "size",
+          "uploaded",
+          "has_thumb"
+        ],
+        "title": "ReceiptFileState",
+        "type": "object"
+      },
+      "ReceiptState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptFileState"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "created_by",
+          "created_at",
+          "files"
+        ],
+        "title": "ReceiptState",
+        "type": "object"
+      },
+      "ReceiptsReceiptChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "receipts.receipt",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReceiptState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "ReceiptsReceiptChange",
+        "type": "object"
+      },
+      "ShoppingDismissalChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "shopping.dismissal",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DismissalState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "ShoppingDismissalChange",
+        "type": "object"
+      },
+      "ShoppingItemChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "shopping.item",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "ShoppingItemChange",
+        "type": "object"
+      },
+      "PullIn": {
+        "properties": {
+          "cursors": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Cursors",
+            "type": "object"
+          }
+        },
+        "title": "PullIn",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "DeviceAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "servers": []
+}

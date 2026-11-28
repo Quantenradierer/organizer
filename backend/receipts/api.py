@@ -3,7 +3,7 @@ from uuid import UUID
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.http import FileResponse, HttpRequest
+from django.http import HttpRequest, HttpResponse
 from ninja import Router, Status
 from ninja.errors import HttpError
 
@@ -76,16 +76,14 @@ def download_thumb(request: HttpRequest, file_id: UUID):
     return _download(_get_file(request, file_id), "thumb")
 
 
-def _download(f: ReceiptFile, field: str) -> FileResponse:
+def _download(f: ReceiptFile, field: str) -> HttpResponse:
     field_file = getattr(f, field)
     if not field_file:
         raise HttpError(404, "not_uploaded")
-    handle = field_file.open("rb")
-    if field == "file":
-        content_type = f.content_type
-    else:
-        content_type = "image/webp" if handle.read(4) == b"RIFF" else "image/jpeg"
-        handle.seek(0)
-    response = FileResponse(handle, content_type=content_type)
+    with field_file.open("rb") as handle:
+        data = handle.read()  # At most 10 MB; avoids sync-iterator streaming under ASGI.
+    thumb_type = "image/webp" if data.startswith(b"RIFF") else "image/jpeg"
+    content_type = f.content_type if field == "file" else thumb_type
+    response = HttpResponse(data, content_type=content_type)
     response["Cache-Control"] = "private, max-age=31536000, immutable"
     return response

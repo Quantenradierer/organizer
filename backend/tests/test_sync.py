@@ -172,7 +172,7 @@ def test_receipt_upload_and_delete(device_factory):
     assert ok.status_code == 204
     receipt = [c for c in d.pull()["changes"] if c["entity"] == "receipts.receipt"][-1]["data"]
     assert receipt["files"][0]["uploaded"] is True
-    assert b"".join(d.client.get(url, headers=d.headers).streaming_content) == pdf
+    assert d.client.get(url, headers=d.headers).content == pdf
 
     other = device_factory()
     assert other.client.get(url, headers=other.headers).status_code == 404

@@ -65,6 +65,10 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 
 NINJA_NUM_PROXIES = int(os.environ.get("ORGANIZER_NUM_PROXIES", "0"))
 
+# Receipt extraction (docs/adr/0002-receipt-extraction.md). Off without an API key.
+OPENAI_API_KEY = os.environ.get("ORGANIZER_OPENAI_API_KEY", "")
+OPENAI_MODEL = os.environ.get("ORGANIZER_OPENAI_MODEL", "gpt-6-luna")
+
 # Quotas / limits (hardening as if public).
 ORGANIZER = {
     "MAX_GROUPS_CREATED_PER_DEVICE": 50,
@@ -74,6 +78,10 @@ ORGANIZER = {
     "MAX_RECEIPT_FILES_PER_GROUP": 5000,
     "MAX_FILE_SIZE": 10 * 1024 * 1024,
     "MAX_THUMB_SIZE": 200 * 1024,
+    "MAX_LINES_PER_RECEIPT": 300,
+    "MAX_EXTRACTIONS_PER_GROUP_PER_DAY": 100,
+    "MAX_CATEGORIES_PER_GROUP": 50,
+    "MAX_LABELS_PER_GROUP": 5000,
     "MAX_OPS_PER_PUSH": 500,
     "MAX_CHANGES_PER_PULL": 2000,
     "REGISTER_RATE": "10/h",

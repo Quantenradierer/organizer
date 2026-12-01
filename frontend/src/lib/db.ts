@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
-import type { ReceiptFileState } from "@/api/types";
+import type { ReceiptFileState, ReceiptLineState } from "@/api/types";
 
 export interface DeviceIdentity {
   id: string;
@@ -45,12 +45,38 @@ export interface LocalDismissal {
   name: string;
 }
 
+export type ExtractionStatus = "off" | "waiting" | "pending" | "done" | "failed";
+
 export interface LocalReceipt {
   id: string;
   groupId: string;
   createdBy: string;
   createdAt: string;
   files: ReceiptFileState[];
+  extraction: ExtractionStatus;
+  extractionError: string;
+  store: string | null;
+  /** Purchase date as printed (YYYY-MM-DD). */
+  purchasedOn: string | null;
+  totalCents: number | null;
+  currency: string;
+  lines: ReceiptLineState[];
+}
+
+export interface LocalCategory {
+  id: string;
+  groupId: string;
+  name: string;
+  position: number;
+}
+
+/** What a receipt line text means in a group, e.g. "happyend" → Toilettenpapier. */
+export interface LocalLabel {
+  groupId: string;
+  /** Normalized line text. */
+  text: string;
+  name: string;
+  categoryId: string | null;
 }
 
 export interface OutboxOp {
@@ -84,6 +110,8 @@ class OrganizerDB extends Dexie {
   items!: EntityTable<LocalItem, "id">;
   dismissals!: Table<LocalDismissal, [string, string]>;
   receipts!: EntityTable<LocalReceipt, "id">;
+  categories!: EntityTable<LocalCategory, "id">;
+  labels!: Table<LocalLabel, [string, string]>;
   outbox!: EntityTable<OutboxOp, "localSeq">;
   cursors!: EntityTable<Cursor, "groupId">;
   files!: EntityTable<LocalFile, "id">;
@@ -101,13 +129,33 @@ class OrganizerDB extends Dexie {
       cursors: "groupId",
       files: "id, groupId",
     });
+    this.version(2)
+      .stores({
+        categories: "id, groupId",
+        labels: "[groupId+text], groupId",
+      })
+      .upgrade((tx) =>
+        tx
+          .table("receipts")
+          .toCollection()
+          .modify((r: LocalReceipt) => {
+            r.extraction ??= "off";
+            r.extractionError ??= "";
+            r.store ??= null;
+            r.purchasedOn ??= null;
+            r.totalCents ??= null;
+            r.currency ??= "EUR";
+            r.lines ??= [];
+          }),
+      );
   }
 }
 
 export const db = new OrganizerDB();
 
 /** Tables holding group-scoped entities (purged when leaving a group). */
-export const groupTables = () => [db.members, db.items, db.dismissals, db.receipts] as const;
+export const groupTables = () =>
+  [db.members, db.items, db.dismissals, db.receipts, db.categories, db.labels] as const;
 
 export async function getSetting<T>(key: string): Promise<T | undefined> {
   return (await db.settings.get(key))?.value as T | undefined;

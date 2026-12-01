@@ -398,6 +398,62 @@
         "title": "PushOut",
         "type": "object"
       },
+      "CategoryAdd": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CategoryAdd",
+        "type": "object"
+      },
+      "CategoryId": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CategoryId",
+        "type": "object"
+      },
+      "CategoryRename": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CategoryRename",
+        "type": "object"
+      },
       "DeviceRename": {
         "properties": {
           "display_name": {
@@ -778,6 +834,98 @@
         "title": "ItemUpdate",
         "type": "object"
       },
+      "LabelDelete": {
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "LabelDelete",
+        "type": "object"
+      },
+      "LabelSet": {
+        "properties": {
+          "text": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "required": [
+          "text",
+          "name"
+        ],
+        "title": "LabelSet",
+        "type": "object"
+      },
+      "LineUpdate": {
+        "description": "Manual correction of an extracted line. Only fields that are present are changed.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "amount_cents": {
+            "anyOf": [
+              {
+                "maximum": 10000000,
+                "minimum": -10000000,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Cents"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "LineUpdate",
+        "type": "object"
+      },
       "PushIn": {
         "properties": {
           "ops": {
@@ -789,8 +937,16 @@
                   "group.leave": "#/components/schemas/GroupLeaveOp",
                   "group.remove_member": "#/components/schemas/GroupRemoveMemberOp",
                   "group.rename": "#/components/schemas/GroupRenameOp",
+                  "receipts.category.add": "#/components/schemas/ReceiptsCategoryAddOp",
+                  "receipts.category.delete": "#/components/schemas/ReceiptsCategoryDeleteOp",
+                  "receipts.category.rename": "#/components/schemas/ReceiptsCategoryRenameOp",
+                  "receipts.label.delete": "#/components/schemas/ReceiptsLabelDeleteOp",
+                  "receipts.label.set": "#/components/schemas/ReceiptsLabelSetOp",
+                  "receipts.line.update": "#/components/schemas/ReceiptsLineUpdateOp",
                   "receipts.receipt.create": "#/components/schemas/ReceiptsReceiptCreateOp",
                   "receipts.receipt.delete": "#/components/schemas/ReceiptsReceiptDeleteOp",
+                  "receipts.receipt.extract": "#/components/schemas/ReceiptsReceiptExtractOp",
+                  "receipts.receipt.update": "#/components/schemas/ReceiptsReceiptUpdateOp",
                   "shopping.item.add": "#/components/schemas/ShoppingItemAddOp",
                   "shopping.item.check": "#/components/schemas/ShoppingItemCheckOp",
                   "shopping.item.delete": "#/components/schemas/ShoppingItemDeleteOp",
@@ -838,7 +994,31 @@
                   "$ref": "#/components/schemas/ReceiptsReceiptCreateOp"
                 },
                 {
+                  "$ref": "#/components/schemas/ReceiptsReceiptUpdateOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsReceiptExtractOp"
+                },
+                {
                   "$ref": "#/components/schemas/ReceiptsReceiptDeleteOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsLineUpdateOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsCategoryAddOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsCategoryRenameOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsCategoryDeleteOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsLabelSetOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsLabelDeleteOp"
                 }
               ]
             },
@@ -877,20 +1057,6 @@
         "title": "ReceiptCreate",
         "type": "object"
       },
-      "ReceiptDelete": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "ReceiptDelete",
-        "type": "object"
-      },
       "ReceiptFileIn": {
         "properties": {
           "id": {
@@ -920,6 +1086,324 @@
           "size"
         ],
         "title": "ReceiptFileIn",
+        "type": "object"
+      },
+      "ReceiptId": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ReceiptId",
+        "type": "object"
+      },
+      "ReceiptUpdate": {
+        "description": "Manual corrections. Only fields that are present are changed.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "total_cents": {
+            "anyOf": [
+              {
+                "maximum": 10000000,
+                "minimum": -10000000,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cents"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ReceiptUpdate",
+        "type": "object"
+      },
+      "ReceiptsCategoryAddOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.category.add",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/CategoryAdd"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsCategoryAddOp",
+        "type": "object"
+      },
+      "ReceiptsCategoryDeleteOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.category.delete",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/CategoryId"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsCategoryDeleteOp",
+        "type": "object"
+      },
+      "ReceiptsCategoryRenameOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.category.rename",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/CategoryRename"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsCategoryRenameOp",
+        "type": "object"
+      },
+      "ReceiptsLabelDeleteOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.label.delete",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/LabelDelete"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsLabelDeleteOp",
+        "type": "object"
+      },
+      "ReceiptsLabelSetOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.label.set",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/LabelSet"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsLabelSetOp",
+        "type": "object"
+      },
+      "ReceiptsLineUpdateOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.line.update",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/LineUpdate"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsLineUpdateOp",
         "type": "object"
       },
       "ReceiptsReceiptCreateOp": {
@@ -994,7 +1478,7 @@
             "type": "string"
           },
           "payload": {
-            "$ref": "#/components/schemas/ReceiptDelete"
+            "$ref": "#/components/schemas/ReceiptId"
           }
         },
         "required": [
@@ -1004,6 +1488,90 @@
           "payload"
         ],
         "title": "ReceiptsReceiptDeleteOp",
+        "type": "object"
+      },
+      "ReceiptsReceiptExtractOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.receipt.extract",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ReceiptId"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsReceiptExtractOp",
+        "type": "object"
+      },
+      "ReceiptsReceiptUpdateOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "receipts.receipt.update",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ReceiptUpdate"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ReceiptsReceiptUpdateOp",
         "type": "object"
       },
       "ShoppingItemAddOp": {
@@ -1273,6 +1841,30 @@
         "title": "SuggestionName",
         "type": "object"
       },
+      "CategoryState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position"
+        ],
+        "title": "CategoryState",
+        "type": "object"
+      },
       "DismissalState": {
         "properties": {
           "name": {
@@ -1407,6 +1999,37 @@
         "title": "ItemState",
         "type": "object"
       },
+      "LabelState": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "required": [
+          "text",
+          "name",
+          "category_id"
+        ],
+        "title": "LabelState",
+        "type": "object"
+      },
       "MemberChange": {
         "properties": {
           "seq": {
@@ -1501,6 +2124,8 @@
                 "mapping": {
                   "group": "#/components/schemas/GroupChange",
                   "member": "#/components/schemas/MemberChange",
+                  "receipts.category": "#/components/schemas/ReceiptsCategoryChange",
+                  "receipts.label": "#/components/schemas/ReceiptsLabelChange",
                   "receipts.receipt": "#/components/schemas/ReceiptsReceiptChange",
                   "shopping.dismissal": "#/components/schemas/ShoppingDismissalChange",
                   "shopping.item": "#/components/schemas/ShoppingItemChange"
@@ -1522,6 +2147,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/ReceiptsReceiptChange"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsCategoryChange"
+                },
+                {
+                  "$ref": "#/components/schemas/ReceiptsLabelChange"
                 }
               ]
             },
@@ -1588,6 +2219,67 @@
         "title": "ReceiptFileState",
         "type": "object"
       },
+      "ReceiptLineState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "amount_cents": {
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "name",
+          "quantity",
+          "amount_cents",
+          "category_id"
+        ],
+        "title": "ReceiptLineState",
+        "type": "object"
+      },
       "ReceiptState": {
         "properties": {
           "id": {
@@ -1611,6 +2303,70 @@
             },
             "title": "Files",
             "type": "array"
+          },
+          "extraction": {
+            "default": "off",
+            "enum": [
+              "off",
+              "waiting",
+              "pending",
+              "done",
+              "failed"
+            ],
+            "title": "Extraction",
+            "type": "string"
+          },
+          "extraction_error": {
+            "default": "",
+            "title": "Extraction Error",
+            "type": "string"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store"
+          },
+          "purchased_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchased On"
+          },
+          "total_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cents"
+          },
+          "currency": {
+            "default": "EUR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReceiptLineState"
+            },
+            "title": "Lines",
+            "type": "array"
           }
         },
         "required": [
@@ -1620,6 +2376,88 @@
           "files"
         ],
         "title": "ReceiptState",
+        "type": "object"
+      },
+      "ReceiptsCategoryChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "receipts.category",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "ReceiptsCategoryChange",
+        "type": "object"
+      },
+      "ReceiptsLabelChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "receipts.label",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabelState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "ReceiptsLabelChange",
         "type": "object"
       },
       "ReceiptsReceiptChange": {

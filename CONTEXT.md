@@ -32,11 +32,18 @@ A local-first, installable web app (PWA) for small groups. Shopping list first, 
 - Adding a name that is already **open** highlights the existing item instead of duplicating. If it was checked today, a new item is created.
 - Open items sorted newest first.
 
-### Receipts (v1)
+### Receipts
 
-- **Receipt** — one or more pages (images or PDFs), no metadata beyond upload time. Images downscaled on the client (~2000 px long edge); 10 MB limit per file.
+- **Receipt** — one or more pages (images or PDFs). Images downscaled on the client (~2000 px long edge); 10 MB limit per file.
 - Uploads queue offline. Thumbnails cached offline; full files loaded on demand and cached after viewing.
 - Any member can delete a receipt, finally. No duplicate detection.
+- **Extraction** — after the last page is uploaded, the server reads store, purchase date, total and the **lines** with a vision model ([ADR 0002](docs/adr/0002-receipt-extraction.md)). Status: `waiting` / `pending` / `done` / `failed`, or `off` when the server has no API key. Any member can read a receipt again; that replaces lines and header.
+- **Line** — one article as printed: verbatim **text** (e.g. `HAPPYEND`), the model's readable name only if it was sure, quantity (pieces or kg), amount (line total; negative for discounts and deposit returns), category.
+- **Label** — what a line text means for this group: `happyend` → "Toilettenpapier" (Drogerie & Hygiene). Keyed by the normalized text, applies to all receipts of the group (past ones too), overrides the model, and is sent to the model as a hint. Names suggested from earlier labels and the shopping history.
+- **Category** — per group, starts with a default list (Lebensmittel, Getränke, …), editable by any member. Deleted categories leave lines uncategorized.
+- A line's meaning: label → model name → raw text. A line with neither label nor model name is **unknown**; the statistics list unknown lines by frequency so they can be named once.
+- Members can correct store, date, total and line amounts/quantities.
+- **Statistics** (computed on the client): spending per month (last 12), per category and per store for a month or 12 months, and price history per article (unit price = amount ÷ quantity). A receipt counts with its printed total, else the sum of its lines, on its printed date, else its upload day.
 
 ## Cross-cutting decisions
 
@@ -51,13 +58,12 @@ A local-first, installable web app (PWA) for small groups. Shopping list first, 
 
 - `backend/`: Python 3.13, Django + Django Ninja, single Uvicorn (ASGI) process, SQLite. uv, ruff.
 - `frontend/`: React, TypeScript strict, Vite, vite-plugin-pwa, Tailwind + shadcn/ui, Dexie, react-i18next. pnpm, Biome. API types generated from Ninja's OpenAPI schema.
-- Deployment: single multi-stage Docker image, published to GHCR by GitHub Actions. No CI tests.
+- Deployment: single multi-stage Docker image, published to GHCR by GitHub Actions. No CI tests. Live at organizer.quantenradierer.de.
+- Receipt extraction: OpenAI `gpt-6-luna` via the `openai` SDK, background thread in the server process.
 
 ## Deferred
 
-- OCR engine (Tesseract vs. vision LLM vs. local model)
-- Spending statistics / charts
 - Linking receipt lines to shopping items
-- Deployment details, backups, domain
+- Backups
 
 Out of scope: push notifications.

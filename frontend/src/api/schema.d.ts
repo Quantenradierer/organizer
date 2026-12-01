@@ -175,6 +175,34 @@ export interface components {
             /** Results */
             results: components["schemas"]["OpResultOut"][];
         };
+        /** CategoryAdd */
+        CategoryAdd: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** CategoryId */
+        CategoryId: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** CategoryRename */
+        CategoryRename: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** DeviceRename */
         DeviceRename: {
             /** Display Name */
@@ -350,10 +378,39 @@ export interface components {
             /** Quantity */
             quantity?: string | null;
         };
+        /** LabelDelete */
+        LabelDelete: {
+            /** Text */
+            text: string;
+        };
+        /** LabelSet */
+        LabelSet: {
+            /** Text */
+            text: string;
+            /** Name */
+            name: string;
+            /** Category Id */
+            category_id?: string | null;
+        };
+        /**
+         * LineUpdate
+         * @description Manual correction of an extracted line. Only fields that are present are changed.
+         */
+        LineUpdate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Amount Cents */
+            amount_cents?: number | null;
+        };
         /** PushIn */
         PushIn: {
             /** Ops */
-            ops: (components["schemas"]["GroupCreateOp"] | components["schemas"]["GroupRenameOp"] | components["schemas"]["GroupLeaveOp"] | components["schemas"]["GroupRemoveMemberOp"] | components["schemas"]["DeviceRenameOp"] | components["schemas"]["ShoppingItemAddOp"] | components["schemas"]["ShoppingItemUpdateOp"] | components["schemas"]["ShoppingItemCheckOp"] | components["schemas"]["ShoppingItemDeleteOp"] | components["schemas"]["ShoppingSuggestionDismissOp"] | components["schemas"]["ShoppingSuggestionRestoreOp"] | components["schemas"]["ReceiptsReceiptCreateOp"] | components["schemas"]["ReceiptsReceiptDeleteOp"])[];
+            ops: (components["schemas"]["GroupCreateOp"] | components["schemas"]["GroupRenameOp"] | components["schemas"]["GroupLeaveOp"] | components["schemas"]["GroupRemoveMemberOp"] | components["schemas"]["DeviceRenameOp"] | components["schemas"]["ShoppingItemAddOp"] | components["schemas"]["ShoppingItemUpdateOp"] | components["schemas"]["ShoppingItemCheckOp"] | components["schemas"]["ShoppingItemDeleteOp"] | components["schemas"]["ShoppingSuggestionDismissOp"] | components["schemas"]["ShoppingSuggestionRestoreOp"] | components["schemas"]["ReceiptsReceiptCreateOp"] | components["schemas"]["ReceiptsReceiptUpdateOp"] | components["schemas"]["ReceiptsReceiptExtractOp"] | components["schemas"]["ReceiptsReceiptDeleteOp"] | components["schemas"]["ReceiptsLineUpdateOp"] | components["schemas"]["ReceiptsCategoryAddOp"] | components["schemas"]["ReceiptsCategoryRenameOp"] | components["schemas"]["ReceiptsCategoryDeleteOp"] | components["schemas"]["ReceiptsLabelSetOp"] | components["schemas"]["ReceiptsLabelDeleteOp"])[];
         };
         /** ReceiptCreate */
         ReceiptCreate: {
@@ -364,14 +421,6 @@ export interface components {
             id: string;
             /** Files */
             files: components["schemas"]["ReceiptFileIn"][];
-        };
-        /** ReceiptDelete */
-        ReceiptDelete: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
         };
         /** ReceiptFileIn */
         ReceiptFileIn: {
@@ -387,6 +436,157 @@ export interface components {
             content_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
             /** Size */
             size: number;
+        };
+        /** ReceiptId */
+        ReceiptId: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * ReceiptUpdate
+         * @description Manual corrections. Only fields that are present are changed.
+         */
+        ReceiptUpdate: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Store */
+            store?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Total Cents */
+            total_cents?: number | null;
+        };
+        /** ReceiptsCategoryAddOp */
+        ReceiptsCategoryAddOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.category.add";
+            payload: components["schemas"]["CategoryAdd"];
+        };
+        /** ReceiptsCategoryDeleteOp */
+        ReceiptsCategoryDeleteOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.category.delete";
+            payload: components["schemas"]["CategoryId"];
+        };
+        /** ReceiptsCategoryRenameOp */
+        ReceiptsCategoryRenameOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.category.rename";
+            payload: components["schemas"]["CategoryRename"];
+        };
+        /** ReceiptsLabelDeleteOp */
+        ReceiptsLabelDeleteOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.label.delete";
+            payload: components["schemas"]["LabelDelete"];
+        };
+        /** ReceiptsLabelSetOp */
+        ReceiptsLabelSetOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.label.set";
+            payload: components["schemas"]["LabelSet"];
+        };
+        /** ReceiptsLineUpdateOp */
+        ReceiptsLineUpdateOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.line.update";
+            payload: components["schemas"]["LineUpdate"];
         };
         /** ReceiptsReceiptCreateOp */
         ReceiptsReceiptCreateOp: {
@@ -428,7 +628,49 @@ export interface components {
              * @enum {string}
              */
             type: "receipts.receipt.delete";
-            payload: components["schemas"]["ReceiptDelete"];
+            payload: components["schemas"]["ReceiptId"];
+        };
+        /** ReceiptsReceiptExtractOp */
+        ReceiptsReceiptExtractOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.receipt.extract";
+            payload: components["schemas"]["ReceiptId"];
+        };
+        /** ReceiptsReceiptUpdateOp */
+        ReceiptsReceiptUpdateOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "receipts.receipt.update";
+            payload: components["schemas"]["ReceiptUpdate"];
         };
         /** ShoppingItemAddOp */
         ShoppingItemAddOp: {
@@ -561,6 +803,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CategoryState */
+        CategoryState: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+        };
         /** DismissalState */
         DismissalState: {
             /** Name */
@@ -620,6 +874,15 @@ export interface components {
             /** Checked At */
             checked_at: string | null;
         };
+        /** LabelState */
+        LabelState: {
+            /** Text */
+            text: string;
+            /** Name */
+            name: string;
+            /** Category Id */
+            category_id: string | null;
+        };
         /** MemberChange */
         MemberChange: {
             /** Seq */
@@ -668,7 +931,7 @@ export interface components {
             /** Groups */
             groups: string[];
             /** Changes */
-            changes: (components["schemas"]["GroupChange"] | components["schemas"]["MemberChange"] | components["schemas"]["ShoppingItemChange"] | components["schemas"]["ShoppingDismissalChange"] | components["schemas"]["ReceiptsReceiptChange"])[];
+            changes: (components["schemas"]["GroupChange"] | components["schemas"]["MemberChange"] | components["schemas"]["ShoppingItemChange"] | components["schemas"]["ShoppingDismissalChange"] | components["schemas"]["ReceiptsReceiptChange"] | components["schemas"]["ReceiptsCategoryChange"] | components["schemas"]["ReceiptsLabelChange"])[];
             /** Cursors */
             cursors: {
                 [key: string]: number;
@@ -694,6 +957,24 @@ export interface components {
             /** Has Thumb */
             has_thumb: boolean;
         };
+        /** ReceiptLineState */
+        ReceiptLineState: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** Name */
+            name: string | null;
+            /** Quantity */
+            quantity: number | null;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Category Id */
+            category_id: string | null;
+        };
         /** ReceiptState */
         ReceiptState: {
             /**
@@ -713,6 +994,69 @@ export interface components {
             created_at: string;
             /** Files */
             files: components["schemas"]["ReceiptFileState"][];
+            /**
+             * Extraction
+             * @default off
+             * @enum {string}
+             */
+            extraction: "off" | "waiting" | "pending" | "done" | "failed";
+            /**
+             * Extraction Error
+             * @default
+             */
+            extraction_error: string;
+            /** Store */
+            store?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Total Cents */
+            total_cents?: number | null;
+            /**
+             * Currency
+             * @default EUR
+             */
+            currency: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["ReceiptLineState"][];
+        };
+        /** ReceiptsCategoryChange */
+        ReceiptsCategoryChange: {
+            /** Seq */
+            seq: number;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "receipts.category";
+            data: components["schemas"]["CategoryState"] | null;
+        };
+        /** ReceiptsLabelChange */
+        ReceiptsLabelChange: {
+            /** Seq */
+            seq: number;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "receipts.label";
+            data: components["schemas"]["LabelState"] | null;
         };
         /** ReceiptsReceiptChange */
         ReceiptsReceiptChange: {

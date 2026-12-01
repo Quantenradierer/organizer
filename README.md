@@ -1,8 +1,9 @@
 # Organizer
 
 Local-first organizer for small groups, installable as a web app (PWA). German and English.
-Starts with a shared shopping list and receipt uploads. Domain and decisions: [CONTEXT.md](CONTEXT.md),
-sync design: [docs/adr/0001-sync.md](docs/adr/0001-sync.md).
+Starts with a shared shopping list and receipts that are read automatically for spending statistics. Domain and decisions: [CONTEXT.md](CONTEXT.md),
+sync design: [docs/adr/0001-sync.md](docs/adr/0001-sync.md), receipt reading:
+[docs/adr/0002-receipt-extraction.md](docs/adr/0002-receipt-extraction.md).
 
 ## Development
 
@@ -46,6 +47,8 @@ A single Docker image (frontend + backend) is published to GHCR on every push to
 | `ORGANIZER_ALLOWED_HOSTS` | `localhost` | comma-separated |
 | `ORGANIZER_NUM_PROXIES` | `0` | reverse proxies in front (for client IPs in rate limiting) |
 | `ORGANIZER_DATA_DIR` | `/data` | SQLite database and uploaded receipts; back this up |
+| `ORGANIZER_OPENAI_API_KEY` | — | enables reading receipts; receipt images are sent to OpenAI |
+| `ORGANIZER_OPENAI_MODEL` | `gpt-6-luna` | |
 
 Run exactly **one** process: live updates (SSE) fan out in-process and SQLite has a single writer.
 HTTPS is required for installing the PWA.

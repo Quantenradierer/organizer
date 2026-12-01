@@ -14,3 +14,4 @@ export type PullOut = S["PullOut"];
 export type PushOut = S["PushOut"];
 export type JoinOut = S["JoinOut"];
 export type ReceiptFileState = S["ReceiptFileState"];
+export type ReceiptLineState = S["ReceiptLineState"];

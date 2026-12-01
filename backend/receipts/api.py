@@ -8,7 +8,8 @@ from ninja import Router, Status
 from ninja.errors import HttpError
 
 from core.sync import emit_change
-from receipts.models import ReceiptFile
+from receipts import extraction
+from receipts.models import Receipt, ReceiptFile
 from receipts.ops import receipt_state
 
 router = Router(tags=["receipts"])
@@ -63,7 +64,11 @@ def _store(f: ReceiptFile, field: str, body: bytes) -> None:
         return  # Idempotent: already uploaded.
     with transaction.atomic():
         field_file.save(str(f.id), ContentFile(body), save=True)
-        emit_change(f.receipt.group, "receipts.receipt", f.receipt.id, receipt_state(f.receipt))
+        receipt = f.receipt
+        waiting = receipt.extraction in (Receipt.Extraction.WAITING, Receipt.Extraction.OFF)
+        if field == "file" and waiting and all(rf.file for rf in receipt.files.all()):
+            extraction.schedule(receipt)
+        emit_change(receipt.group, "receipts.receipt", receipt.id, receipt_state(receipt))
 
 
 @router.get("/files/{file_id}/content")

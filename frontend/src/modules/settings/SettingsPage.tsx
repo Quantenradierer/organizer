@@ -1,12 +1,16 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { v7 as uuidv7 } from "uuid";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { languages } from "@/i18n";
 import { db } from "@/lib/db";
 import { useCurrentGroup, useIdentity } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { useCategories } from "@/modules/receipts/hooks";
 import { enqueue } from "@/sync/engine";
 
 export function SettingsPage() {
@@ -98,6 +102,100 @@ export function SettingsPage() {
           </div>
         </section>
       )}
+
+      {group && <Categories groupId={group.id} groupName={group.name} />}
     </div>
+  );
+}
+
+function Categories({ groupId, groupName }: { groupId: string; groupName: string }) {
+  const { t } = useTranslation();
+  const categories = useCategories(groupId);
+  const [newName, setNewName] = useState("");
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
+
+  function add(e: FormEvent) {
+    e.preventDefault();
+    const name = newName.trim();
+    if (!name) return;
+    void enqueue("receipts.category.add", groupId, { id: uuidv7(), name });
+    setNewName("");
+  }
+
+  function rename(e: FormEvent) {
+    e.preventDefault();
+    const name = editing?.name.trim();
+    if (editing && name) void enqueue("receipts.category.rename", groupId, { id: editing.id, name });
+    setEditing(null);
+  }
+
+  return (
+    <section className="space-y-2">
+      <h2 className="px-1 text-sm font-medium text-muted-foreground">{t("settings.categories")}</h2>
+      <div className="rounded-xl border bg-card">
+        <p className="border-b px-4 py-2 text-xs text-muted-foreground">
+          {t("settings.categoriesHint", { group: groupName })}
+        </p>
+        <ul className="divide-y">
+          {categories.map((c) => (
+            <li key={c.id} className="flex items-center gap-2 px-4 py-1.5">
+              {editing?.id === c.id ? (
+                <form onSubmit={rename} className="flex flex-1 gap-2">
+                  <Input
+                    autoFocus
+                    value={editing.name}
+                    maxLength={50}
+                    onChange={(e) => setEditing({ id: c.id, name: e.target.value })}
+                    onBlur={rename}
+                  />
+                </form>
+              ) : (
+                <>
+                  <span className="flex-1 truncate">{c.name}</span>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("settings.renameCategory")}
+                    onClick={() => setEditing({ id: c.id, name: c.name })}
+                  >
+                    <Pencil className="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive"
+                    aria-label={t("common.delete")}
+                    onClick={() => setDeleting({ id: c.id, name: c.name })}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={add} className="flex gap-2 border-t p-3">
+          <Input
+            value={newName}
+            maxLength={50}
+            placeholder={t("settings.addCategory")}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <Button type="submit" size="icon" disabled={!newName.trim()} aria-label={t("common.add")}>
+            <Plus className="size-5" />
+          </Button>
+        </form>
+      </div>
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={t("settings.deleteCategoryConfirm", { name: deleting?.name ?? "" })}
+        confirmLabel={t("common.delete")}
+        onConfirm={() => {
+          if (deleting) void enqueue("receipts.category.delete", groupId, { id: deleting.id });
+        }}
+      />
+    </section>
   );
 }

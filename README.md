@@ -47,7 +47,7 @@ A single Docker image (frontend + backend) is published to GHCR on every push to
 | `ORGANIZER_ALLOWED_HOSTS` | `localhost` | comma-separated |
 | `ORGANIZER_NUM_PROXIES` | `0` | reverse proxies in front (for client IPs in rate limiting) |
 | `ORGANIZER_DATA_DIR` | `/data` | SQLite database and uploaded receipts; back this up |
-| `ORGANIZER_OPENAI_API_KEY` | — | enables reading receipts; receipt images are sent to OpenAI |
+| `ORGANIZER_OPENAI_API_KEY` | — | enables reading receipts and recipe photos; those images are sent to OpenAI |
 | `ORGANIZER_OPENAI_MODEL` | `gpt-6-luna` | |
 
 Run exactly **one** process: live updates (SSE) fan out in-process and SQLite has a single writer.

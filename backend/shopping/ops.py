@@ -7,7 +7,7 @@ from ninja import Schema
 from pydantic import StringConstraints
 
 from core.sync import OpContext, OpRejected, entity, op
-from shopping.models import Dismissal, Item, normalize_name
+from shopping.models import Category, Dismissal, Item, normalize_name
 
 ItemName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Quantity = Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)]
@@ -20,6 +20,14 @@ class ItemState(Schema):
     created_by: UUID
     created_at: datetime
     checked_at: datetime | None
+    position: float | None
+    category_id: UUID | None
+
+
+class CategoryState(Schema):
+    id: UUID
+    name: str
+    position: float
 
 
 class DismissalState(Schema):
@@ -27,6 +35,7 @@ class DismissalState(Schema):
 
 
 entity("shopping.item", ItemState)
+entity("shopping.category", CategoryState)
 entity("shopping.dismissal", DismissalState)
 
 
@@ -38,7 +47,13 @@ def item_state(item: Item) -> ItemState:
         created_by=item.created_by,
         created_at=item.created_at,
         checked_at=item.checked_at,
+        position=item.position,
+        category_id=item.category_id,
     )
+
+
+def category_state(c: Category) -> CategoryState:
+    return CategoryState(id=c.id, name=c.name, position=c.position)
 
 
 def _quantity(q: str | None) -> str | None:
@@ -49,6 +64,7 @@ class ItemAdd(Schema):
     id: UUID
     name: ItemName
     quantity: Quantity | None = None
+    category_id: UUID | None = None
 
 
 @op("shopping.item.add", ItemAdd)
@@ -66,6 +82,7 @@ def item_add(ctx: OpContext, p: ItemAdd) -> None:
         quantity=_quantity(p.quantity),
         created_by=ctx.device.id,
         created_at=ctx.created_at,
+        category_id=p.category_id,
     )
     ctx.emit("shopping.item", item.id, item_state(item))
 
@@ -107,6 +124,27 @@ def item_check(ctx: OpContext, p: ItemCheck) -> None:
     ctx.emit("shopping.item", item.id, item_state(item))
 
 
+class ItemMove(Schema):
+    id: UUID
+    position: float
+    # Present = move into that category (null = uncategorized); absent = keep.
+    category_id: UUID | None = None
+
+
+@op("shopping.item.move", ItemMove)
+def item_move(ctx: OpContext, p: ItemMove) -> None:
+    item = Item.objects.filter(id=p.id, group=ctx.group).first()
+    if item is None:
+        return
+    item.position = p.position
+    fields = ["position"]
+    if "category_id" in p.model_fields_set:
+        item.category_id = p.category_id
+        fields.append("category_id")
+    item.save(update_fields=fields)
+    ctx.emit("shopping.item", item.id, item_state(item))
+
+
 class ItemDelete(Schema):
     id: UUID
 
@@ -136,3 +174,70 @@ def suggestion_restore(ctx: OpContext, p: SuggestionName) -> None:
     deleted, _ = Dismissal.objects.filter(group=ctx.group, normalized_name=name).delete()
     if deleted:
         ctx.emit("shopping.dismissal", name, None)
+
+
+CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+
+
+class CategoryAdd(Schema):
+    id: UUID
+    name: CategoryName
+    position: float
+
+
+@op("shopping.category.add", CategoryAdd)
+def category_add(ctx: OpContext, p: CategoryAdd) -> None:
+    if Category.objects.filter(id=p.id).exists():
+        raise OpRejected("category_exists")
+    if Category.objects.filter(group=ctx.group).count() >= settings.ORGANIZER["MAX_SHOPPING_CATEGORIES_PER_GROUP"]:
+        raise OpRejected("too_many_categories")
+    c = Category.objects.create(id=p.id, group=ctx.group, name=p.name, position=p.position)
+    ctx.emit("shopping.category", c.id, category_state(c))
+
+
+class CategoryRename(Schema):
+    id: UUID
+    name: CategoryName
+
+
+@op("shopping.category.rename", CategoryRename)
+def category_rename(ctx: OpContext, p: CategoryRename) -> None:
+    c = Category.objects.filter(id=p.id, group=ctx.group).first()
+    if c is None:
+        return
+    c.name = p.name
+    c.save(update_fields=["name"])
+    ctx.emit("shopping.category", c.id, category_state(c))
+
+
+class CategoryMove(Schema):
+    id: UUID
+    position: float
+
+
+@op("shopping.category.move", CategoryMove)
+def category_move(ctx: OpContext, p: CategoryMove) -> None:
+    c = Category.objects.filter(id=p.id, group=ctx.group).first()
+    if c is None:
+        return
+    c.position = p.position
+    c.save(update_fields=["position"])
+    ctx.emit("shopping.category", c.id, category_state(c))
+
+
+class CategoryDelete(Schema):
+    id: UUID
+
+
+@op("shopping.category.delete", CategoryDelete)
+def category_delete(ctx: OpContext, p: CategoryDelete) -> None:
+    deleted, _ = Category.objects.filter(id=p.id, group=ctx.group).delete()
+    if not deleted:
+        return
+    # Items survive and fall back to "uncategorized".
+    items = list(Item.objects.filter(group=ctx.group, category_id=p.id))
+    for item in items:
+        item.category_id = None
+        item.save(update_fields=["category_id"])
+        ctx.emit("shopping.item", item.id, item_state(item))
+    ctx.emit("shopping.category", p.id, None)

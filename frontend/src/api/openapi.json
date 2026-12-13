@@ -269,6 +269,44 @@
           }
         ]
       }
+    },
+    "/api/shopping/groups/{group_id}/recipe": {
+      "put": {
+        "operationId": "shopping_api_import_recipe",
+        "summary": "Import Recipe",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeImported"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "shopping"
+        ],
+        "security": [
+          {
+            "DeviceAuth": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -398,25 +436,18 @@
         "title": "PushOut",
         "type": "object"
       },
-      "CategoryAdd": {
+      "CategoryDelete": {
         "properties": {
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
-          },
-          "name": {
-            "maxLength": 50,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
           }
         },
         "required": [
-          "id",
-          "name"
+          "id"
         ],
-        "title": "CategoryAdd",
+        "title": "CategoryDelete",
         "type": "object"
       },
       "CategoryId": {
@@ -431,6 +462,25 @@
           "id"
         ],
         "title": "CategoryId",
+        "type": "object"
+      },
+      "CategoryMove": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "position"
+        ],
+        "title": "CategoryMove",
         "type": "object"
       },
       "CategoryRename": {
@@ -752,6 +802,18 @@
               }
             ],
             "title": "Quantity"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
           }
         },
         "required": [
@@ -792,6 +854,37 @@
           "id"
         ],
         "title": "ItemDelete",
+        "type": "object"
+      },
+      "ItemMove": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "number"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          }
+        },
+        "required": [
+          "id",
+          "position"
+        ],
+        "title": "ItemMove",
         "type": "object"
       },
       "ItemUpdate": {
@@ -947,9 +1040,14 @@
                   "receipts.receipt.delete": "#/components/schemas/ReceiptsReceiptDeleteOp",
                   "receipts.receipt.extract": "#/components/schemas/ReceiptsReceiptExtractOp",
                   "receipts.receipt.update": "#/components/schemas/ReceiptsReceiptUpdateOp",
+                  "shopping.category.add": "#/components/schemas/ShoppingCategoryAddOp",
+                  "shopping.category.delete": "#/components/schemas/ShoppingCategoryDeleteOp",
+                  "shopping.category.move": "#/components/schemas/ShoppingCategoryMoveOp",
+                  "shopping.category.rename": "#/components/schemas/ShoppingCategoryRenameOp",
                   "shopping.item.add": "#/components/schemas/ShoppingItemAddOp",
                   "shopping.item.check": "#/components/schemas/ShoppingItemCheckOp",
                   "shopping.item.delete": "#/components/schemas/ShoppingItemDeleteOp",
+                  "shopping.item.move": "#/components/schemas/ShoppingItemMoveOp",
                   "shopping.item.update": "#/components/schemas/ShoppingItemUpdateOp",
                   "shopping.suggestion.dismiss": "#/components/schemas/ShoppingSuggestionDismissOp",
                   "shopping.suggestion.restore": "#/components/schemas/ShoppingSuggestionRestoreOp"
@@ -982,6 +1080,9 @@
                   "$ref": "#/components/schemas/ShoppingItemCheckOp"
                 },
                 {
+                  "$ref": "#/components/schemas/ShoppingItemMoveOp"
+                },
+                {
                   "$ref": "#/components/schemas/ShoppingItemDeleteOp"
                 },
                 {
@@ -989,6 +1090,18 @@
                 },
                 {
                   "$ref": "#/components/schemas/ShoppingSuggestionRestoreOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingCategoryAddOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingCategoryRenameOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingCategoryMoveOp"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingCategoryDeleteOp"
                 },
                 {
                   "$ref": "#/components/schemas/ReceiptsReceiptCreateOp"
@@ -1184,7 +1297,7 @@
             "type": "string"
           },
           "payload": {
-            "$ref": "#/components/schemas/CategoryAdd"
+            "$ref": "#/components/schemas/receipts__ops__CategoryAdd"
           }
         },
         "required": [
@@ -1574,6 +1687,174 @@
         "title": "ReceiptsReceiptUpdateOp",
         "type": "object"
       },
+      "ShoppingCategoryAddOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.category.add",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/shopping__ops__CategoryAdd"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingCategoryAddOp",
+        "type": "object"
+      },
+      "ShoppingCategoryDeleteOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.category.delete",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/CategoryDelete"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingCategoryDeleteOp",
+        "type": "object"
+      },
+      "ShoppingCategoryMoveOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.category.move",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/CategoryMove"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingCategoryMoveOp",
+        "type": "object"
+      },
+      "ShoppingCategoryRenameOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.category.rename",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/CategoryRename"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingCategoryRenameOp",
+        "type": "object"
+      },
       "ShoppingItemAddOp": {
         "properties": {
           "id": {
@@ -1698,6 +1979,48 @@
           "payload"
         ],
         "title": "ShoppingItemDeleteOp",
+        "type": "object"
+      },
+      "ShoppingItemMoveOp": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "type": {
+            "const": "shopping.item.move",
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ItemMove"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "type",
+          "payload"
+        ],
+        "title": "ShoppingItemMoveOp",
         "type": "object"
       },
       "ShoppingItemUpdateOp": {
@@ -1841,7 +2164,7 @@
         "title": "SuggestionName",
         "type": "object"
       },
-      "CategoryState": {
+      "receipts__ops__CategoryAdd": {
         "properties": {
           "id": {
             "format": "uuid",
@@ -1849,12 +2172,35 @@
             "type": "string"
           },
           "name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CategoryAdd",
+        "type": "object"
+      },
+      "shopping__ops__CategoryAdd": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 50,
+            "minLength": 1,
             "title": "Name",
             "type": "string"
           },
           "position": {
             "title": "Position",
-            "type": "integer"
+            "type": "number"
           }
         },
         "required": [
@@ -1862,7 +2208,7 @@
           "name",
           "position"
         ],
-        "title": "CategoryState",
+        "title": "CategoryAdd",
         "type": "object"
       },
       "DismissalState": {
@@ -1986,6 +2332,29 @@
               }
             ],
             "title": "Checked At"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
           }
         },
         "required": [
@@ -1994,7 +2363,9 @@
           "quantity",
           "created_by",
           "created_at",
-          "checked_at"
+          "checked_at",
+          "position",
+          "category_id"
         ],
         "title": "ItemState",
         "type": "object"
@@ -2127,6 +2498,7 @@
                   "receipts.category": "#/components/schemas/ReceiptsCategoryChange",
                   "receipts.label": "#/components/schemas/ReceiptsLabelChange",
                   "receipts.receipt": "#/components/schemas/ReceiptsReceiptChange",
+                  "shopping.category": "#/components/schemas/ShoppingCategoryChange",
                   "shopping.dismissal": "#/components/schemas/ShoppingDismissalChange",
                   "shopping.item": "#/components/schemas/ShoppingItemChange"
                 },
@@ -2141,6 +2513,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/ShoppingItemChange"
+                },
+                {
+                  "$ref": "#/components/schemas/ShoppingCategoryChange"
                 },
                 {
                   "$ref": "#/components/schemas/ShoppingDismissalChange"
@@ -2401,7 +2776,7 @@
           "data": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/CategoryState"
+                "$ref": "#/components/schemas/receipts__ops__CategoryState"
               },
               {
                 "type": "null"
@@ -2501,6 +2876,47 @@
         "title": "ReceiptsReceiptChange",
         "type": "object"
       },
+      "ShoppingCategoryChange": {
+        "properties": {
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "entity": {
+            "const": "shopping.category",
+            "title": "Entity",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/shopping__ops__CategoryState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "id",
+          "entity",
+          "data"
+        ],
+        "title": "ShoppingCategoryChange",
+        "type": "object"
+      },
       "ShoppingDismissalChange": {
         "properties": {
           "seq": {
@@ -2583,6 +2999,54 @@
         "title": "ShoppingItemChange",
         "type": "object"
       },
+      "receipts__ops__CategoryState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position"
+        ],
+        "title": "CategoryState",
+        "type": "object"
+      },
+      "shopping__ops__CategoryState": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "position"
+        ],
+        "title": "CategoryState",
+        "type": "object"
+      },
       "PullIn": {
         "properties": {
           "cursors": {
@@ -2598,6 +3062,30 @@
           }
         },
         "title": "PullIn",
+        "type": "object"
+      },
+      "RecipeImported": {
+        "properties": {
+          "category_id": {
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category_id",
+          "title",
+          "items"
+        ],
+        "title": "RecipeImported",
         "type": "object"
       }
     },

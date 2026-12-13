@@ -18,6 +18,21 @@ applier("shopping.item", async (c) => {
     createdBy: d.created_by,
     createdAt: d.created_at,
     checkedAt: d.checked_at ?? null,
+    position: d.position ?? null,
+    categoryId: d.category_id ?? null,
+  });
+});
+
+applier("shopping.category", async (c) => {
+  if (!c.data) {
+    await db.shoppingCategories.delete(c.id);
+    return;
+  }
+  await db.shoppingCategories.put({
+    id: c.data.id,
+    groupId: c.group_id,
+    name: c.data.name,
+    position: c.data.position,
   });
 });
 
@@ -41,6 +56,7 @@ reducer("shopping.item.add", async (p, op) => {
     createdBy: me.id,
     createdAt: op.createdAt,
     checkedAt: null,
+    categoryId: p.category_id ?? null,
   });
 });
 
@@ -56,6 +72,35 @@ reducer("shopping.item.update", async (p) => {
 
 reducer("shopping.item.check", async (p, op) => {
   await db.items.update(p.id, { checkedAt: p.checked ? op.createdAt : null });
+});
+
+reducer("shopping.item.move", async (p) => {
+  const changes: { position: number; categoryId?: string | null } = { position: p.position };
+  if ("category_id" in p) changes.categoryId = p.category_id ?? null;
+  await db.items.update(p.id, changes);
+});
+
+reducer("shopping.category.add", async (p, op) => {
+  if (await db.shoppingCategories.get(p.id)) return;
+  await db.shoppingCategories.put({
+    id: p.id,
+    groupId: op.groupId as string,
+    name: p.name.trim(),
+    position: p.position,
+  });
+});
+
+reducer("shopping.category.rename", async (p) => {
+  await db.shoppingCategories.update(p.id, { name: p.name.trim() });
+});
+
+reducer("shopping.category.move", async (p) => {
+  await db.shoppingCategories.update(p.id, { position: p.position });
+});
+
+reducer("shopping.category.delete", async (p) => {
+  await db.shoppingCategories.delete(p.id);
+  await db.items.filter((i) => i.categoryId === p.id).modify({ categoryId: null });
 });
 
 reducer("shopping.item.delete", async (p) => {

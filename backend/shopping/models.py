@@ -12,6 +12,18 @@ def normalize_name(name: str) -> str:
     return _WS.sub(" ", name).strip().lower()
 
 
+class Category(models.Model):
+    """A named section of the shopping list (e.g. a recipe or a store aisle)."""
+
+    id = models.UUIDField(primary_key=True)
+    group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="shopping_categories")
+    name = models.CharField(max_length=50)
+    position = models.FloatField()
+
+    class Meta:
+        indexes = [models.Index(fields=["group"])]
+
+
 class Item(models.Model):
     id = models.UUIDField(primary_key=True)
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name="shopping_items")
@@ -23,6 +35,10 @@ class Item(models.Model):
     created_at = models.DateTimeField()
     # Set when bought; the purchase timestamp (client time). Kept forever.
     checked_at = models.DateTimeField(null=True)
+    # Manual order in the list (ascending). Null = never moved; the client falls back to creation time.
+    position = models.FloatField(null=True)
+    # Not a FK: ops may arrive in any order, and a missing category just means "uncategorized".
+    category_id = models.UUIDField(null=True)
 
     class Meta:
         indexes = [

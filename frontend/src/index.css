@@ -61,6 +61,14 @@
   #root {
     height: 100%;
   }
+  /* Fixed to the dynamic viewport so the nav doesn't jump when mobile browser bars collapse. */
+  html,
+  body {
+    overflow: hidden;
+  }
+  #root {
+    height: 100dvh;
+  }
   body {
     @apply bg-background text-foreground antialiased;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

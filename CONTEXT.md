@@ -30,7 +30,9 @@ A local-first, installable web app (PWA) for small groups. Shopping list first, 
   - computed on the client from synced history
 - **Autocomplete** — prefix/substring match over every name the group ever bought, ranked by due score then purchase count.
 - Adding a name that is already **open** highlights the existing item instead of duplicating. If it was checked today, a new item is created.
-- Open items sorted newest first.
+- Open items sorted newest first until moved; every open item can be dragged (manual **position**, midpoint between neighbours, last write wins).
+- **Shopping category** — a named group of open items, max 50 per group, reorderable like items. Items can be dragged between categories; uncategorized items come first. Deleting a category keeps its items (uncategorized). Not the same as a receipt category.
+- **Recipe import** — a photo of a recipe is read by the server ([ADR 0003](docs/adr/0003-recipe-import.md)) and becomes a new shopping category named after the recipe, with the ingredients as items. Ingredients already open on the list are skipped.
 
 ### Receipts
 

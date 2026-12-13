@@ -38,6 +38,17 @@ export interface LocalItem {
   createdBy: string;
   createdAt: string;
   checkedAt: string | null;
+  /** Manual order (ascending); null = never moved. */
+  position?: number | null;
+  /** Shopping category; null/absent = uncategorized. */
+  categoryId?: string | null;
+}
+
+export interface LocalShoppingCategory {
+  id: string;
+  groupId: string;
+  name: string;
+  position: number;
 }
 
 export interface LocalDismissal {
@@ -111,6 +122,7 @@ class OrganizerDB extends Dexie {
   dismissals!: Table<LocalDismissal, [string, string]>;
   receipts!: EntityTable<LocalReceipt, "id">;
   categories!: EntityTable<LocalCategory, "id">;
+  shoppingCategories!: EntityTable<LocalShoppingCategory, "id">;
   labels!: Table<LocalLabel, [string, string]>;
   outbox!: EntityTable<OutboxOp, "localSeq">;
   cursors!: EntityTable<Cursor, "groupId">;
@@ -148,6 +160,7 @@ class OrganizerDB extends Dexie {
             r.lines ??= [];
           }),
       );
+    this.version(3).stores({ shoppingCategories: "id, groupId" });
   }
 }
 
@@ -155,7 +168,15 @@ export const db = new OrganizerDB();
 
 /** Tables holding group-scoped entities (purged when leaving a group). */
 export const groupTables = () =>
-  [db.members, db.items, db.dismissals, db.receipts, db.categories, db.labels] as const;
+  [
+    db.members,
+    db.items,
+    db.dismissals,
+    db.receipts,
+    db.categories,
+    db.shoppingCategories,
+    db.labels,
+  ] as const;
 
 export async function getSetting<T>(key: string): Promise<T | undefined> {
   return (await db.settings.get(key))?.value as T | undefined;

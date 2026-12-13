@@ -72,7 +72,7 @@ export function Layout() {
         <GroupSwitcher />
         <SyncIndicator />
       </header>
-      <main className="flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <Outlet />
       </main>
       <nav className="grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)]">

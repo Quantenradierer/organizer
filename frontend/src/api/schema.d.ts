@@ -111,6 +111,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shopping/groups/{group_id}/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Import Recipe */
+        put: operations["shopping_api_import_recipe"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -175,15 +192,13 @@ export interface components {
             /** Results */
             results: components["schemas"]["OpResultOut"][];
         };
-        /** CategoryAdd */
-        CategoryAdd: {
+        /** CategoryDelete */
+        CategoryDelete: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Name */
-            name: string;
         };
         /** CategoryId */
         CategoryId: {
@@ -192,6 +207,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** CategoryMove */
+        CategoryMove: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
         };
         /** CategoryRename */
         CategoryRename: {
@@ -344,6 +369,8 @@ export interface components {
             name: string;
             /** Quantity */
             quantity?: string | null;
+            /** Category Id */
+            category_id?: string | null;
         };
         /** ItemCheck */
         ItemCheck: {
@@ -362,6 +389,18 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** ItemMove */
+        ItemMove: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Category Id */
+            category_id?: string | null;
         };
         /**
          * ItemUpdate
@@ -410,7 +449,7 @@ export interface components {
         /** PushIn */
         PushIn: {
             /** Ops */
-            ops: (components["schemas"]["GroupCreateOp"] | components["schemas"]["GroupRenameOp"] | components["schemas"]["GroupLeaveOp"] | components["schemas"]["GroupRemoveMemberOp"] | components["schemas"]["DeviceRenameOp"] | components["schemas"]["ShoppingItemAddOp"] | components["schemas"]["ShoppingItemUpdateOp"] | components["schemas"]["ShoppingItemCheckOp"] | components["schemas"]["ShoppingItemDeleteOp"] | components["schemas"]["ShoppingSuggestionDismissOp"] | components["schemas"]["ShoppingSuggestionRestoreOp"] | components["schemas"]["ReceiptsReceiptCreateOp"] | components["schemas"]["ReceiptsReceiptUpdateOp"] | components["schemas"]["ReceiptsReceiptExtractOp"] | components["schemas"]["ReceiptsReceiptDeleteOp"] | components["schemas"]["ReceiptsLineUpdateOp"] | components["schemas"]["ReceiptsCategoryAddOp"] | components["schemas"]["ReceiptsCategoryRenameOp"] | components["schemas"]["ReceiptsCategoryDeleteOp"] | components["schemas"]["ReceiptsLabelSetOp"] | components["schemas"]["ReceiptsLabelDeleteOp"])[];
+            ops: (components["schemas"]["GroupCreateOp"] | components["schemas"]["GroupRenameOp"] | components["schemas"]["GroupLeaveOp"] | components["schemas"]["GroupRemoveMemberOp"] | components["schemas"]["DeviceRenameOp"] | components["schemas"]["ShoppingItemAddOp"] | components["schemas"]["ShoppingItemUpdateOp"] | components["schemas"]["ShoppingItemCheckOp"] | components["schemas"]["ShoppingItemMoveOp"] | components["schemas"]["ShoppingItemDeleteOp"] | components["schemas"]["ShoppingSuggestionDismissOp"] | components["schemas"]["ShoppingSuggestionRestoreOp"] | components["schemas"]["ShoppingCategoryAddOp"] | components["schemas"]["ShoppingCategoryRenameOp"] | components["schemas"]["ShoppingCategoryMoveOp"] | components["schemas"]["ShoppingCategoryDeleteOp"] | components["schemas"]["ReceiptsReceiptCreateOp"] | components["schemas"]["ReceiptsReceiptUpdateOp"] | components["schemas"]["ReceiptsReceiptExtractOp"] | components["schemas"]["ReceiptsReceiptDeleteOp"] | components["schemas"]["ReceiptsLineUpdateOp"] | components["schemas"]["ReceiptsCategoryAddOp"] | components["schemas"]["ReceiptsCategoryRenameOp"] | components["schemas"]["ReceiptsCategoryDeleteOp"] | components["schemas"]["ReceiptsLabelSetOp"] | components["schemas"]["ReceiptsLabelDeleteOp"])[];
         };
         /** ReceiptCreate */
         ReceiptCreate: {
@@ -481,7 +520,7 @@ export interface components {
              * @enum {string}
              */
             type: "receipts.category.add";
-            payload: components["schemas"]["CategoryAdd"];
+            payload: components["schemas"]["receipts__ops__CategoryAdd"];
         };
         /** ReceiptsCategoryDeleteOp */
         ReceiptsCategoryDeleteOp: {
@@ -672,6 +711,90 @@ export interface components {
             type: "receipts.receipt.update";
             payload: components["schemas"]["ReceiptUpdate"];
         };
+        /** ShoppingCategoryAddOp */
+        ShoppingCategoryAddOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shopping.category.add";
+            payload: components["schemas"]["shopping__ops__CategoryAdd"];
+        };
+        /** ShoppingCategoryDeleteOp */
+        ShoppingCategoryDeleteOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shopping.category.delete";
+            payload: components["schemas"]["CategoryDelete"];
+        };
+        /** ShoppingCategoryMoveOp */
+        ShoppingCategoryMoveOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shopping.category.move";
+            payload: components["schemas"]["CategoryMove"];
+        };
+        /** ShoppingCategoryRenameOp */
+        ShoppingCategoryRenameOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shopping.category.rename";
+            payload: components["schemas"]["CategoryRename"];
+        };
         /** ShoppingItemAddOp */
         ShoppingItemAddOp: {
             /**
@@ -734,6 +857,27 @@ export interface components {
              */
             type: "shopping.item.delete";
             payload: components["schemas"]["ItemDelete"];
+        };
+        /** ShoppingItemMoveOp */
+        ShoppingItemMoveOp: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "shopping.item.move";
+            payload: components["schemas"]["ItemMove"];
         };
         /** ShoppingItemUpdateOp */
         ShoppingItemUpdateOp: {
@@ -803,8 +947,18 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** CategoryState */
-        CategoryState: {
+        /** CategoryAdd */
+        receipts__ops__CategoryAdd: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** CategoryAdd */
+        shopping__ops__CategoryAdd: {
             /**
              * Id
              * Format: uuid
@@ -873,6 +1027,10 @@ export interface components {
             created_at: string;
             /** Checked At */
             checked_at: string | null;
+            /** Position */
+            position: number | null;
+            /** Category Id */
+            category_id: string | null;
         };
         /** LabelState */
         LabelState: {
@@ -931,7 +1089,7 @@ export interface components {
             /** Groups */
             groups: string[];
             /** Changes */
-            changes: (components["schemas"]["GroupChange"] | components["schemas"]["MemberChange"] | components["schemas"]["ShoppingItemChange"] | components["schemas"]["ShoppingDismissalChange"] | components["schemas"]["ReceiptsReceiptChange"] | components["schemas"]["ReceiptsCategoryChange"] | components["schemas"]["ReceiptsLabelChange"])[];
+            changes: (components["schemas"]["GroupChange"] | components["schemas"]["MemberChange"] | components["schemas"]["ShoppingItemChange"] | components["schemas"]["ShoppingCategoryChange"] | components["schemas"]["ShoppingDismissalChange"] | components["schemas"]["ReceiptsReceiptChange"] | components["schemas"]["ReceiptsCategoryChange"] | components["schemas"]["ReceiptsLabelChange"])[];
             /** Cursors */
             cursors: {
                 [key: string]: number;
@@ -1038,7 +1196,7 @@ export interface components {
              * @enum {string}
              */
             entity: "receipts.category";
-            data: components["schemas"]["CategoryState"] | null;
+            data: components["schemas"]["receipts__ops__CategoryState"] | null;
         };
         /** ReceiptsLabelChange */
         ReceiptsLabelChange: {
@@ -1076,6 +1234,24 @@ export interface components {
             entity: "receipts.receipt";
             data: components["schemas"]["ReceiptState"] | null;
         };
+        /** ShoppingCategoryChange */
+        ShoppingCategoryChange: {
+            /** Seq */
+            seq: number;
+            /**
+             * Group Id
+             * Format: uuid
+             */
+            group_id: string;
+            /** Id */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            entity: "shopping.category";
+            data: components["schemas"]["shopping__ops__CategoryState"] | null;
+        };
         /** ShoppingDismissalChange */
         ShoppingDismissalChange: {
             /** Seq */
@@ -1112,6 +1288,30 @@ export interface components {
             entity: "shopping.item";
             data: components["schemas"]["ItemState"] | null;
         };
+        /** CategoryState */
+        receipts__ops__CategoryState: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+        };
+        /** CategoryState */
+        shopping__ops__CategoryState: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+        };
         /** PullIn */
         PullIn: {
             /**
@@ -1121,6 +1321,18 @@ export interface components {
             cursors: {
                 [key: string]: number;
             };
+        };
+        /** RecipeImported */
+        RecipeImported: {
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Title */
+            title: string;
+            /** Items */
+            items: number;
         };
     };
     responses: never;
@@ -1304,6 +1516,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    shopping_api_import_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeImported"];
+                };
             };
         };
     };

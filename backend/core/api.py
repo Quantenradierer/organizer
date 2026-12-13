@@ -195,3 +195,7 @@ def pull(request: HttpRequest, body: PullIn):
 from receipts.api import router as receipts_router  # noqa: E402
 
 api.add_router("/receipts", receipts_router)
+
+from shopping.api import router as shopping_router  # noqa: E402
+
+api.add_router("/shopping", shopping_router)

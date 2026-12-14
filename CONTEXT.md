@@ -19,7 +19,7 @@ A local-first, installable web app (PWA) for small groups. Shopping list first, 
 
 - **List** — exactly one per group.
 - **Item** — name + optional free-text quantity. Stores the creating device's id (never shown).
-- **Open / checked** — checking means "bought". Checked items are shown crossed-out at the bottom, only those checked during the viewing device's local *today*. Unchecking is possible.
+- **Open / checked** — checking means "bought". Checked items are shown crossed-out at the bottom for one day at a time (default: the viewing device's local *today*); the user can browse back through earlier days with checked items, and tapping an item there adds it to the open list again (no-op highlight if already open). Unchecking is possible.
 - **Delete** — "not needed after all". Not a purchase.
 - **Purchase event** — a check of an item, keyed by **normalized name** (lowercase, trimmed, collapsed whitespace). Multiple checks of the same name on one day count once. Kept forever.
 - **Suggestion** — an item not on the list whose purchase is due:

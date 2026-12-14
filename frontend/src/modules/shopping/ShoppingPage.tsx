@@ -1,5 +1,18 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { Camera, Check, FolderPlus, GripVertical, LoaderCircle, Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  Camera,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FolderPlus,
+  GripVertical,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  ShoppingBasket,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   type ChangeEvent,
   type FormEvent,
@@ -51,12 +64,24 @@ function ShoppingList({ groupId }: { groupId: string }) {
   const today = useToday();
   const [highlight, setHighlight] = useState<{ id: string; at: number } | null>(null);
   const [editing, setEditing] = useState<LocalItem | null>(null);
+  // History rows just re-added (brief confirmation).
+  const [readded, setReadded] = useState<ReadonlySet<string>>(new Set());
   const [editingCategory, setEditingCategory] = useState<LocalShoppingCategory | "new" | null>(null);
 
   const all = items ?? [];
   const open = all.filter((i) => !i.checkedAt).sort((a, b) => sortKey(a) - sortKey(b));
-  const done = all
-    .filter((i) => i.checkedAt && localDay(new Date(i.checkedAt)) === today)
+  const [viewDay, setViewDay] = useState<number | null>(null);
+  const checked = all.filter((i) => i.checkedAt);
+  // Days (newest first) with checked items; today is always a stop.
+  const days = useMemo(() => {
+    const set = new Set(checked.map((i) => localDay(new Date(i.checkedAt as string))));
+    set.add(today);
+    return [...set].sort((a, b) => b - a);
+  }, [checked, today]);
+  const shownDay = viewDay !== null && days.includes(viewDay) ? viewDay : today;
+  const dayIndex = days.indexOf(shownDay);
+  const done = checked
+    .filter((i) => localDay(new Date(i.checkedAt as string)) === shownDay)
     .sort((a, b) => (b.checkedAt as string).localeCompare(a.checkedAt as string));
   const categories = useMemo(
     () => [...(categoryRows ?? [])].sort((a, b) => a.position - b.position),
@@ -89,28 +114,40 @@ function ShoppingList({ groupId }: { groupId: string }) {
   }
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ kind: "item" | "category"; id: string; dy: number } | null>(null);
   const [drop, setDrop] = useState<{ section: string | null; slot: number } | null>(null);
   const [catDrop, setCatDrop] = useState<number | null>(null);
+  const dragRef = useRef<{
+    kind: "item" | "category";
+    id: string;
+    startY: number;
+    startScroll: number;
+    y: number;
+    raf: number;
+  } | null>(null);
 
-  /** Section (and slot inside it) under the pointer. */
-  function itemTargetAt(y: number): { section: string | null; slot: number } {
+  const scroller = () => rootRef.current?.closest("main") ?? null;
+
+  /** Section and slot among the *other* rows of it, under the pointer (the dragged row is ignored). */
+  function itemTargetAt(y: number, dragId: string): { section: string | null; slot: number } {
     const els = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("[data-section]") ?? []);
     const el = els.find((e) => y < e.getBoundingClientRect().bottom) ?? els[els.length - 1];
     if (!el) return { section: null, slot: 0 };
-    const id = el.dataset.section || null;
-    const rows = Array.from(el.querySelectorAll<HTMLElement>("li[data-row]"));
+    const rows = Array.from(el.querySelectorAll<HTMLElement>("li[data-row]")).filter(
+      (r) => r.dataset.row !== dragId,
+    );
     const i = rows.findIndex((r) => {
       const b = r.getBoundingClientRect();
       return y < b.top + b.height / 2;
     });
-    return { section: id, slot: i === -1 ? rows.length : i };
+    return { section: el.dataset.section || null, slot: i === -1 ? rows.length : i };
   }
 
-  /** Slot (0..n) among the categories, to insert before. */
-  function categorySlotAt(y: number): number {
+  /** Slot among the *other* categories, to insert before. */
+  function categorySlotAt(y: number, dragId: string): number {
     const els = Array.from(
       rootRef.current?.querySelectorAll<HTMLElement>("[data-section]:not([data-section=''])") ?? [],
-    );
+    ).filter((e) => e.dataset.section !== dragId);
     const i = els.findIndex((e) => {
       const b = e.getBoundingClientRect();
       return y < b.top + b.height / 2;
@@ -118,35 +155,96 @@ function ShoppingList({ groupId }: { groupId: string }) {
     return i === -1 ? els.length : i;
   }
 
-  function dropItem(item: LocalItem, y: number) {
-    const target = itemTargetAt(y);
-    setDrop(null);
-    const from = sections.find((s) => s.items.some((i) => i.id === item.id));
+  function refreshDrag() {
+    const d = dragRef.current;
+    if (!d) return;
+    const dy = d.y - d.startY + ((scroller()?.scrollTop ?? 0) - d.startScroll);
+    setDrag({ kind: d.kind, id: d.id, dy });
+    if (d.kind === "item") setDrop(itemTargetAt(d.y, d.id));
+    else setCatDrop(categorySlotAt(d.y, d.id));
+  }
+
+  /** While dragging near the top/bottom edge of the scroll area, keep scrolling. */
+  function autoScroll() {
+    const d = dragRef.current;
+    const el = scroller();
+    if (!d || !el) return;
+    const r = el.getBoundingClientRect();
+    const edge = 72;
+    let v = 0;
+    if (d.y < r.top + edge) v = -Math.min(1, (r.top + edge - d.y) / edge);
+    else if (d.y > r.bottom - edge) v = Math.min(1, (d.y - (r.bottom - edge)) / edge);
+    if (v !== 0) {
+      el.scrollTop += Math.round(v * 18);
+      refreshDrag();
+    }
+    d.raf = requestAnimationFrame(autoScroll);
+  }
+
+  const grip = (kind: "item" | "category", id: string) => ({
+    start(y: number) {
+      dragRef.current = { kind, id, startY: y, startScroll: scroller()?.scrollTop ?? 0, y, raf: 0 };
+      refreshDrag();
+      dragRef.current.raf = requestAnimationFrame(autoScroll);
+    },
+    move(y: number) {
+      if (!dragRef.current) return;
+      dragRef.current.y = y;
+      refreshDrag();
+    },
+    end(y: number) {
+      const d = dragRef.current;
+      if (!d) return;
+      d.y = y;
+      this.cancel();
+      if (kind === "item") dropItem(id, itemTargetAt(y, id));
+      else dropCategory(id, categorySlotAt(y, id));
+    },
+    cancel() {
+      if (dragRef.current) cancelAnimationFrame(dragRef.current.raf);
+      dragRef.current = null;
+      setDrag(null);
+      setDrop(null);
+      setCatDrop(null);
+    },
+  });
+
+  function dropItem(id: string, target: { section: string | null; slot: number }) {
+    const from = sections.find((s) => s.items.some((i) => i.id === id));
     const into = sections.find((s) => s.id === target.section);
     if (!from || !into) return;
-    const fromIndex = from.items.findIndex((i) => i.id === item.id);
-    const to = from === into && target.slot > fromIndex ? target.slot - 1 : target.slot;
-    if (from === into && to === fromIndex) return;
-    const others = into.items.filter((i) => i.id !== item.id);
-    const prev = others[to - 1];
-    const next = others[to];
+    const others = into.items.filter((i) => i.id !== id);
+    if (from === into && from.items.findIndex((i) => i.id === id) === target.slot) return;
+    const prev = others[target.slot - 1];
+    const next = others[target.slot];
     const position = midpoint(prev && sortKey(prev), next && sortKey(next));
     void enqueue("shopping.item.move", groupId, {
-      id: item.id,
+      id,
       position,
       ...(from !== into ? { category_id: into.id } : {}),
     });
   }
 
-  function dropCategory(cat: LocalShoppingCategory, y: number) {
-    const slot = categorySlotAt(y);
-    setCatDrop(null);
-    const from = categories.findIndex((c) => c.id === cat.id);
-    const to = slot > from ? slot - 1 : slot;
-    if (from === -1 || to === from) return;
-    const others = categories.filter((c) => c.id !== cat.id);
-    const position = midpoint(others[to - 1]?.position, others[to]?.position);
-    void enqueue("shopping.category.move", groupId, { id: cat.id, position });
+  function dropCategory(id: string, slot: number) {
+    const from = categories.findIndex((c) => c.id === id);
+    if (from === -1 || slot === from) return;
+    const others = categories.filter((c) => c.id !== id);
+    const position = midpoint(others[slot - 1]?.position, others[slot]?.position);
+    void enqueue("shopping.category.move", groupId, { id, position });
+  }
+
+  function addAgain(item: LocalItem) {
+    void add(item.name, item.quantity);
+    setReadded((s) => new Set(s).add(item.id));
+    setTimeout(
+      () =>
+        setReadded((s) => {
+          const n = new Set(s);
+          n.delete(item.id);
+          return n;
+        }),
+      2500,
+    );
   }
 
   const toggle = (item: LocalItem) =>
@@ -171,7 +269,7 @@ function ShoppingList({ groupId }: { groupId: string }) {
             >
               <button
                 type="button"
-                className="flex items-center gap-1 py-1.5 pr-1 pl-3"
+                className={cn("flex min-h-11 items-center gap-1 rounded-full pr-1 pl-3", focusRing)}
                 onClick={() => void add(s.displayName, s.lastQuantity)}
               >
                 <Plus className="size-3.5 text-primary" />
@@ -179,7 +277,10 @@ function ShoppingList({ groupId }: { groupId: string }) {
               </button>
               <button
                 type="button"
-                className="rounded-full p-1.5 text-muted-foreground hover:text-foreground"
+                className={cn(
+                  "flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground",
+                  focusRing,
+                )}
                 aria-label={`${t("shopping.dismissSuggestion")}: ${s.displayName}`}
                 title={t("shopping.dismissSuggestion")}
                 onClick={() =>
@@ -194,67 +295,84 @@ function ShoppingList({ groupId }: { groupId: string }) {
       )}
 
       {open.length === 0 && done.length === 0 && (
-        <p className="py-12 text-center text-muted-foreground">{t("shopping.empty")}</p>
+        <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
+          <ShoppingBasket className="size-10 opacity-60" aria-hidden="true" />
+          <p>{t("shopping.empty")}</p>
+          <p className="text-sm">{t("shopping.emptyHint")}</p>
+        </div>
       )}
 
       <div ref={rootRef} className="space-y-4">
         {sections.map((section) => {
           const cat = categories.find((c) => c.id === section.id);
-          const catIndex = cat ? categories.indexOf(cat) : -1;
           if (!cat && section.items.length === 0) return <div key="none" data-section="" />;
+          const otherCats = categories.filter((c) => c.id !== drag?.id || drag.kind !== "category");
+          const otherIndex = cat ? otherCats.indexOf(cat) : -1;
+          const draggingThis = !!cat && drag?.kind === "category" && drag.id === cat.id;
+          const others = section.items.filter((i) => i.id !== drag?.id);
+          const dropHere = drag?.kind === "item" && drop?.section === section.id ? drop.slot : null;
           return (
-            <section key={section.id ?? "none"} data-section={section.id ?? ""} className="relative">
-              {cat && catDrop === catIndex && (
-                <div className="absolute -top-2.5 right-0 left-0 h-0.5 bg-primary" />
+            <section
+              key={section.id ?? "none"}
+              data-section={section.id ?? ""}
+              className={cn("relative", draggingThis && "z-30 opacity-80 shadow-lg")}
+              style={draggingThis && drag ? { transform: `translateY(${drag.dy}px)` } : undefined}
+            >
+              {cat && catDrop === otherIndex && !draggingThis && (
+                <div className="absolute -top-2.5 right-0 left-0 z-10 h-1 rounded-full bg-primary" />
               )}
-              {cat && catDrop === categories.length && catIndex === categories.length - 1 && (
-                <div className="absolute right-0 -bottom-2.5 left-0 h-0.5 bg-primary" />
+              {cat && catDrop === otherCats.length && otherIndex === otherCats.length - 1 && (
+                <div className="absolute right-0 -bottom-2.5 left-0 z-10 h-1 rounded-full bg-primary" />
               )}
               {cat && (
                 <CategoryHeader
                   category={cat}
                   count={section.items.length}
                   onEdit={() => setEditingCategory(cat)}
-                  onDragMove={(y) => setCatDrop(categorySlotAt(y))}
-                  onDragEnd={(y) => dropCategory(cat, y)}
-                  onDragCancel={() => setCatDrop(null)}
+                  grip={grip("category", cat.id)}
                 />
               )}
               <ul className="divide-y rounded-xl border bg-card">
                 {section.items.length === 0 && (
                   <li
                     className={cn(
-                      "relative px-3 py-3 text-sm text-muted-foreground",
-                      drop?.section === section.id &&
-                        "after:absolute after:inset-x-0 after:top-0 after:h-0.5 after:bg-primary",
+                      "relative px-3 py-4 text-center text-sm text-muted-foreground",
+                      dropHere !== null &&
+                        "after:absolute after:inset-x-0 after:top-0 after:h-1 after:rounded-full after:bg-primary",
                     )}
                   >
                     {t("shopping.categoryEmpty")}
                   </li>
                 )}
-                {section.items.map((item, index) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
-                    dropMark={
-                      drop?.section === section.id && drop.slot === index
-                        ? "top"
-                        : drop?.section === section.id &&
-                            drop.slot === section.items.length &&
-                            index === section.items.length - 1
-                          ? "bottom"
+                {section.items.map((item) => {
+                  const k = others.indexOf(item);
+                  const dropMark =
+                    dropHere === null
+                      ? undefined
+                      : k === -1
+                        ? others.length === 0
+                          ? "top"
                           : undefined
-                    }
-                    onDragMove={(y) => setDrop(itemTargetAt(y))}
-                    onDragEnd={(y) => dropItem(item, y)}
-                    onDragCancel={() => setDrop(null)}
-                    pending={pendingIds.has(item.id)}
-                    highlight={highlight?.id === item.id ? highlight.at : undefined}
-                    onToggle={() => toggle(item)}
-                    onEdit={() => setEditing(item)}
-                    onDelete={() => remove(item)}
-                  />
-                ))}
+                        : dropHere === k
+                          ? "top"
+                          : dropHere === others.length && k === others.length - 1
+                            ? "bottom"
+                            : undefined;
+                  return (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      dropMark={dropMark}
+                      dragDy={drag?.kind === "item" && drag.id === item.id ? drag.dy : null}
+                      grip={grip("item", item.id)}
+                      pending={pendingIds.has(item.id)}
+                      highlight={highlight?.id === item.id ? highlight.at : undefined}
+                      onToggle={() => toggle(item)}
+                      onEdit={() => setEditing(item)}
+                      onDelete={() => remove(item)}
+                    />
+                  );
+                })}
               </ul>
             </section>
           );
@@ -269,23 +387,72 @@ function ShoppingList({ groupId }: { groupId: string }) {
         </Button>
       </div>
 
-      {done.length > 0 && (
+      {days.length > 1 || done.length > 0 ? (
         <section>
-          <h2 className="mb-2 px-1 text-sm font-medium text-muted-foreground">{t("shopping.done")}</h2>
-          <ul className="divide-y rounded-xl border bg-card">
-            {done.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                pending={pendingIds.has(item.id)}
-                onToggle={() => toggle(item)}
-                onEdit={() => setEditing(item)}
-                onDelete={() => remove(item)}
-              />
-            ))}
-          </ul>
+          <DoneHeader
+            day={shownDay}
+            today={today}
+            canOlder={dayIndex < days.length - 1}
+            canNewer={dayIndex > 0}
+            onOlder={() => setViewDay(days[dayIndex + 1] ?? null)}
+            onNewer={() => setViewDay(dayIndex - 1 <= 0 ? null : (days[dayIndex - 1] ?? null))}
+          />
+          {shownDay !== today && done.length > 0 && (
+            <p className="mb-2 px-1 text-center text-xs text-muted-foreground">
+              {t("shopping.addAgainHint")}
+            </p>
+          )}
+          <p role="status" className="sr-only">
+            {readded.size > 0 ? t("shopping.added") : ""}
+          </p>
+          {done.length === 0 ? (
+            <p className="rounded-xl border bg-card px-3 py-3 text-sm text-muted-foreground">
+              {t("shopping.doneEmpty")}
+            </p>
+          ) : (
+            <ul className="divide-y rounded-xl border bg-card">
+              {done.map((item) =>
+                shownDay === today ? (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    pending={pendingIds.has(item.id)}
+                    onToggle={() => toggle(item)}
+                    onEdit={() => setEditing(item)}
+                    onDelete={() => remove(item)}
+                  />
+                ) : (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={cn(
+                        "flex min-h-12 w-full items-center gap-3 px-3 py-3 text-left hover:bg-muted/50 active:bg-muted",
+                        focusRing,
+                      )}
+                      aria-label={t("shopping.addAgain", { name: item.name })}
+                      onClick={() => addAgain(item)}
+                    >
+                      {readded.has(item.id) ? (
+                        <Check className="size-5 shrink-0 text-primary" strokeWidth={3} />
+                      ) : (
+                        <Plus className="size-5 shrink-0 text-muted-foreground" />
+                      )}
+                      <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                      {readded.has(item.id) ? (
+                        <span className="text-sm font-medium text-primary">{t("shopping.added")}</span>
+                      ) : (
+                        item.quantity && (
+                          <span className="text-sm text-muted-foreground">{item.quantity}</span>
+                        )
+                      )}
+                    </button>
+                  </li>
+                ),
+              )}
+            </ul>
+          )}
         </section>
-      )}
+      ) : null}
 
       {editingCategory && (
         <CategoryDialog
@@ -407,6 +574,7 @@ function AddForm({
 }
 
 const SWIPE_DELETE_PX = 100;
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Ascending sort key: manual position, else newest first. */
 function sortKey(item: LocalItem): number {
@@ -418,9 +586,8 @@ function ItemRow({
   pending,
   highlight,
   dropMark,
-  onDragMove,
-  onDragEnd,
-  onDragCancel,
+  dragDy = null,
+  grip,
   onToggle,
   onEdit,
   onDelete,
@@ -429,9 +596,8 @@ function ItemRow({
   pending: boolean;
   highlight?: number;
   dropMark?: "top" | "bottom";
-  onDragMove?: (y: number) => void;
-  onDragEnd?: (y: number) => void;
-  onDragCancel?: () => void;
+  dragDy?: number | null;
+  grip?: Grip;
   onToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -441,12 +607,14 @@ function ItemRow({
   const start = useRef<{ x: number; y: number } | null>(null);
   const swiping = useRef(false);
   const [dx, setDx] = useState(0);
-  const [dragDy, setDragDy] = useState<number | null>(null);
-  const dragStartY = useRef(0);
   const checked = !!item.checkedAt;
 
   useEffect(() => {
-    if (highlight) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (highlight)
+      ref.current?.scrollIntoView({
+        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center",
+      });
   }, [highlight]);
 
   function onPointerDown(e: PointerEvent) {
@@ -476,38 +644,23 @@ function ItemRow({
   function onGripDown(e: PointerEvent) {
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragStartY.current = e.clientY;
-    setDragDy(0);
-    onDragMove?.(e.clientY);
-  }
-  function onGripMove(e: PointerEvent) {
-    if (dragDy === null) return;
-    setDragDy(e.clientY - dragStartY.current);
-    onDragMove?.(e.clientY);
-  }
-  function onGripUp(e: PointerEvent) {
-    if (dragDy === null) return;
-    setDragDy(null);
-    onDragEnd?.(e.clientY);
-  }
-  function onGripCancel() {
-    setDragDy(null);
-    onDragCancel?.();
+    grip?.start(e.clientY);
   }
 
   return (
     <li
       ref={ref}
+      data-row={item.id}
       className={cn(
         "relative overflow-hidden first:rounded-t-xl last:rounded-b-xl",
-        dragDy !== null && "z-30 opacity-90 shadow-lg",
+        dragDy !== null && "z-30 scale-[1.02] rounded-xl bg-card opacity-95 shadow-xl ring-2 ring-primary",
       )}
       style={dragDy !== null ? { transform: `translateY(${dragDy}px)` } : undefined}
     >
       {dropMark && (
         <div
           className={cn(
-            "pointer-events-none absolute right-0 left-0 z-10 h-0.5 bg-primary",
+            "pointer-events-none absolute right-0 left-0 z-10 h-1 rounded-full bg-primary",
             dropMark === "top" ? "top-0" : "bottom-0",
           )}
         />
@@ -539,17 +692,21 @@ function ItemRow({
           onClick={() => !swiping.current && onToggle()}
           aria-label={checked ? t("shopping.uncheck") : t("shopping.check")}
           aria-pressed={checked}
-          className={cn(
-            "my-2.5 flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-            checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50",
-          )}
+          className={cn("-ml-3 flex size-11 shrink-0 items-center justify-center rounded-full", focusRing)}
         >
-          {checked && <Check className="size-4" strokeWidth={3} />}
+          <span
+            className={cn(
+              "flex size-6 items-center justify-center rounded-full border-2",
+              checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/60",
+            )}
+          >
+            {checked && <Check className="size-4" strokeWidth={3} />}
+          </span>
         </button>
         <button
           type="button"
           onClick={() => !swiping.current && onEdit()}
-          className="flex min-w-0 flex-1 items-baseline gap-2 py-3 text-left"
+          className={cn("flex min-h-11 min-w-0 flex-1 items-center gap-2 py-3 text-left", focusRing)}
         >
           <span className={cn("truncate", checked && "text-muted-foreground line-through")}>{item.name}</span>
           {item.quantity && (
@@ -558,18 +715,21 @@ function ItemRow({
             </span>
           )}
         </button>
-        {onDragEnd && (
+        {grip && (
           <button
             type="button"
             aria-label={t("shopping.move")}
             title={t("shopping.move")}
-            className="-mr-1 shrink-0 cursor-grab touch-none p-2 text-muted-foreground"
+            className={cn(
+              "-mr-2 flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground",
+              focusRing,
+            )}
             onPointerDown={onGripDown}
-            onPointerMove={onGripMove}
-            onPointerUp={onGripUp}
-            onPointerCancel={onGripCancel}
+            onPointerMove={(e) => grip.move(e.clientY)}
+            onPointerUp={(e) => grip.end(e.clientY)}
+            onPointerCancel={() => grip.cancel()}
           >
-            <GripVertical className="size-4" />
+            <GripVertical className="size-5" />
           </button>
         )}
         {pending && (
@@ -662,54 +822,100 @@ function midpoint(prev: number | undefined, next: number | undefined): number {
   return 0;
 }
 
+function DoneHeader({
+  day,
+  today,
+  canOlder,
+  canNewer,
+  onOlder,
+  onNewer,
+}: {
+  day: number;
+  today: number;
+  canOlder: boolean;
+  canNewer: boolean;
+  onOlder: () => void;
+  onNewer: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const label =
+    day === today
+      ? t("shopping.done")
+      : day === today - 1
+        ? t("shopping.yesterday")
+        : new Intl.DateTimeFormat(i18n.language, {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            timeZone: "UTC",
+          }).format(new Date(day * 86_400_000));
+  const nav = cn(
+    "flex size-11 items-center justify-center rounded-lg text-foreground enabled:hover:bg-muted disabled:opacity-30",
+    focusRing,
+  );
+  return (
+    <div className="mb-1 flex items-center gap-1">
+      <button
+        type="button"
+        className={nav}
+        disabled={!canOlder}
+        onClick={onOlder}
+        aria-label={t("shopping.earlier")}
+      >
+        <ChevronLeft className="size-5" />
+      </button>
+      <h2 aria-live="polite" className="min-w-0 flex-1 text-center text-sm font-medium">
+        {label}
+      </h2>
+      <button
+        type="button"
+        className={nav}
+        disabled={!canNewer}
+        onClick={onNewer}
+        aria-label={t("shopping.later")}
+      >
+        <ChevronRight className="size-5" />
+      </button>
+    </div>
+  );
+}
+
+interface Grip {
+  start: (y: number) => void;
+  move: (y: number) => void;
+  end: (y: number) => void;
+  cancel: () => void;
+}
+
 function CategoryHeader({
   category,
   count,
   onEdit,
-  onDragMove,
-  onDragEnd,
-  onDragCancel,
+  grip,
 }: {
   category: LocalShoppingCategory;
   count: number;
   onEdit: () => void;
-  onDragMove: (y: number) => void;
-  onDragEnd: (y: number) => void;
-  onDragCancel: () => void;
+  grip: Grip;
 }) {
   const { t } = useTranslation();
-  const [dy, setDy] = useState<number | null>(null);
-  const startY = useRef(0);
   return (
-    <div
-      className={cn("mb-1 flex items-center gap-1 px-1", dy !== null && "relative z-30 opacity-80")}
-      style={dy !== null ? { transform: `translateY(${dy}px)` } : undefined}
-    >
+    <div className="flex items-center gap-1">
       <button
         type="button"
         aria-label={t("shopping.moveCategory")}
         title={t("shopping.moveCategory")}
-        className="shrink-0 cursor-grab touch-none p-1.5 text-muted-foreground"
+        className={cn(
+          "flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground",
+          focusRing,
+        )}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
-          startY.current = e.clientY;
-          setDy(0);
-          onDragMove(e.clientY);
+          grip.start(e.clientY);
         }}
-        onPointerMove={(e) => {
-          if (dy === null) return;
-          setDy(e.clientY - startY.current);
-          onDragMove(e.clientY);
-        }}
-        onPointerUp={(e) => {
-          if (dy === null) return;
-          setDy(null);
-          onDragEnd(e.clientY);
-        }}
-        onPointerCancel={() => {
-          setDy(null);
-          onDragCancel();
-        }}
+        onPointerMove={(e) => grip.move(e.clientY)}
+        onPointerUp={(e) => grip.end(e.clientY)}
+        onPointerCancel={() => grip.cancel()}
       >
         <GripVertical className="size-4" />
       </button>
@@ -720,7 +926,10 @@ function CategoryHeader({
         type="button"
         aria-label={t("shopping.editCategory")}
         title={t("shopping.editCategory")}
-        className="p-1.5 text-muted-foreground hover:text-foreground"
+        className={cn(
+          "flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground",
+          focusRing,
+        )}
         onClick={onEdit}
       >
         <Pencil className="size-4" />

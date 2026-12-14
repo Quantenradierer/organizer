@@ -90,3 +90,18 @@
 .animate-flash {
   animation: flash 1.2s ease-in-out 2;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flash {
+    animation: flash-still 2.4s steps(1, end) 1;
+  }
+}
+
+@keyframes flash-still {
+  0% {
+    background-color: var(--accent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}

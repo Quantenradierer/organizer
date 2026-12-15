@@ -161,6 +161,11 @@ class OrganizerDB extends Dexie {
           }),
       );
     this.version(3).stores({ shoppingCategories: "id, groupId" });
+    // Devices that pulled before their client knew about shopping categories skipped those changes
+    // ("no applier") but still advanced their cursors. Pulling again from 0 is idempotent and heals them.
+    this.version(4)
+      .stores({})
+      .upgrade((tx) => tx.table("cursors").clear());
   }
 }
 

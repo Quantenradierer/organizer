@@ -131,3 +131,16 @@ def test_recipe_off_and_quota(device_factory, settings, fake_model):
     settings.ORGANIZER = {**settings.ORGANIZER, "MAX_EXTRACTIONS_PER_GROUP_PER_DAY": 1}
     assert put_recipe(d, gid).status_code == 200
     assert put_recipe(d, gid).status_code == 429
+
+
+def test_categories_reach_other_device_in_group(device_factory):
+    a, b = device_factory("A"), device_factory("B")
+    gid = personal_group(a)
+    code = next(c for c in a.pull()["changes"] if c["entity"] == "group")["data"]["join_code"]
+    cid = str(uuid.uuid4())
+    assert a.op("shopping.category.add", gid, id=cid, name="Obst", position=0)["status"] == "applied"
+    assert b.join(code).status_code == 200
+    assert cid in states(b, "shopping.category")
+    cid2 = str(uuid.uuid4())
+    assert a.op("shopping.category.add", gid, id=cid2, name="Brot", position=1)["status"] == "applied"
+    assert cid2 in states(b, "shopping.category")

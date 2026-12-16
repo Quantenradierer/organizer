@@ -179,3 +179,19 @@ def test_receipt_upload_and_delete(device_factory):
 
     d.op("receipts.receipt.delete", gid, id=rid)
     assert d.client.get(url, headers=d.headers).status_code == 404
+
+
+def test_pull_serves_changes_stored_before_fields_were_added(device_factory):
+    from core.models import Change
+
+    d = device_factory()
+    gid = personal_group(d)
+    item_id = str(uuid.uuid4())
+    d.op("shopping.item.add", gid, id=item_id, name="Milch")
+    change = Change.objects.get(entity="shopping.item", entity_id=item_id)
+    for key in ("position", "category_id"):
+        change.data.pop(key)
+    change.save()
+    data = d.pull()["changes"][-1]["data"]
+    assert data["position"] is None and data["category_id"] is None
+

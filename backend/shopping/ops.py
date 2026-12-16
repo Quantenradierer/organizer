@@ -20,8 +20,9 @@ class ItemState(Schema):
     created_by: UUID
     created_at: datetime
     checked_at: datetime | None
-    position: float | None
-    category_id: UUID | None
+    # Defaults: older entries in the change feed predate ordering and categories.
+    position: float | None = None
+    category_id: UUID | None = None
 
 
 class CategoryState(Schema):

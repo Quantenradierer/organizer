@@ -81,6 +81,11 @@ def op(type_: str, payload: type[Schema], scope: Scope = Scope.MEMBER):
 
 
 def entity(name: str, schema: type[Schema]) -> None:
+    """Register an entity's state schema, which /sync/pull validates every stored change against.
+
+    The change feed keeps old payloads forever and clients resync from cursor 0, so a field
+    added later must have a default, or pulling an older change fails for every device.
+    """
     ENTITY_TYPES[name] = schema
 
 
